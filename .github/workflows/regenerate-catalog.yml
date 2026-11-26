@@ -1,0 +1,25 @@
+name: Regenerate catalog
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go tool mygo generate
+      - name: Commit the generated catalog
+        run: |
+          git config user.name "CodeCoreLab"
+          git config user.email "mnote@codecorelab.local"
+          git add locales/catalog_gen.go
+          if git diff --cached --quiet; then
+            echo "already up to date"
+          else
+            git commit -m "chore: 用 mygo generate 重新生成 catalog"
+            git push
+          fi
