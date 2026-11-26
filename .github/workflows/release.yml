@@ -160,3 +160,16 @@ jobs:
           printf 'uploading: %s\n' "${files[@]}"
           [ ${#files[@]} -gt 0 ] || { echo "::error::no linux artifacts found under build/"; exit 1; }
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+      # SHA256SUMS 原由 `mygo build -upload` 生成，改用 gh upload 后需自己算。
+      # 覆盖本次发布的所有资产，便于用户校验下载完整性。
+      - name: Publish SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir dist -p '*' || true
+          cd dist
+          # 排除自指：先把已有 SHA256SUMS 删掉再计算
+          rm -f SHA256SUMS
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
