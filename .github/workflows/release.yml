@@ -69,7 +69,6 @@ jobs:
       - name: Build and upload the app and its update
         env:
           GH_TOKEN: ${{ github.token }}
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform darwin/arm64,darwin/amd64 -upload
 
   windows:
@@ -86,15 +85,13 @@ jobs:
       - name: Build and upload the app, the installer and the update
         env:
           GH_TOKEN: ${{ github.token }}
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform windows/amd64 -upload
       - name: Make the portable copy
         run: |
           v=$(jq -r .version mygo.json)
           cd build
           # A portable copy runs from any writable folder, without the
-          # installer and without the updater's file list, which only an
-          # installed app has. Its files go at the zip's root, so extracting
+          # installer and without the file list an installed app keeps. Its files go at the zip's root, so extracting
           # leaves Mnote.exe ready to run: no folder to move it out of.
           rm -rf Mnote-portable
           mkdir Mnote-portable
@@ -132,5 +129,4 @@ jobs:
       - name: Build and upload the app, its packages and update
         env:
           GH_TOKEN: ${{ github.token }}
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform linux/amd64 -upload

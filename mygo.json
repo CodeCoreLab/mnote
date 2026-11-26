@@ -6,10 +6,6 @@
   "resourcesExclude": [
     "icon.png"
   ],
-  "updates": {
-    "publicKey": "503GiLjuoaLH3N3XDCAO/WFNEeu5V8E59GkuFGIKLaI=",
-    "github": "CodeCoreLab/mnote"
-  },
   "i18n": {
     "dir": "locales",
     "source": "en"

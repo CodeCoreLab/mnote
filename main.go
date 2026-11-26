@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
-	"github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 	"github.com/CodeCoreLab/mnote/internal/app"
 	"github.com/CodeCoreLab/mnote/internal/settings"
@@ -29,11 +27,6 @@ func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
-
-	// Signed updates from the GitHub releases of CodeCoreLab/mnote: the window is
-	// drawn in native UI, so the app needs no webview to update itself. The
-	// icon comes from the binary, as the resources carry no icon.png.
-	mygo.Use(native.New(updater.Options{Icon: appIconPNG}))
 
 	// The tray icons are embedded here, in package main: go:embed reaches only
 	// the directory its file is in, and the tray lives in internal/app.

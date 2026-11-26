@@ -15,7 +15,7 @@ Mnote 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [03-m2-split-session.md](./03-m2-split-session.md) | M2 左右双栏与会话恢复 |
 | [04-m3-appearance-settings.md](./04-m3-appearance-settings.md) | M3 视觉、设置、字体与中英双语 |
 | [05-m4-hardening-release.md](./05-m4-hardening-release.md) | M4 加固、文件关联与 macOS 发布 |
-| [06-auto-update.md](./06-auto-update.md) | 自动更新：签名、GitHub Releases、原生更新窗口 |
+| [06-auto-update.md](./06-auto-update.md) | 版本与发布：三平台产物、tag 断言；**不提供应用内更新检查**（2026-11-26 移除） |
 | [07-website.md](./07-website.md) | 官网：Hugo、双语、发布数据、Cloudflare Pages |
 | [08-themes.md](./08-themes.md) | 命名主题：注册表、种子色与选择界面 |
 | [09-unsaved-recovery.md](./09-unsaved-recovery.md) | 保留未保存内容：草稿目录、写入节奏、恢复与生命周期 |
@@ -83,7 +83,8 @@ Mnote 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-11-24 | 预览中按 `Esc` 返回源码：窗口级按键，焦点在工具栏、侧栏或标签栏也生效；设置 / 搜索等浮层和编辑器自己的 `Esc` 仍然优先。预览态「返回源码」的 tooltip 显示 `Esc / ⌘⇧V`。 |
 | 2026-11-24 | 编辑器正文右键菜单新增「预览 Markdown」：仅对 `.md` 出现，右侧显示 `⌘⇧V`，超过 1 MB / 1 万行时显示「预览过大」并禁用；标签右键菜单与状态栏按钮不变。 |
 | 2026-11-24 | 新建的未命名文件在状态栏选择 Markdown 后即可预览：状态栏按钮、`⌘⇧V`、标签右键菜单与编辑器正文右键菜单都可用；语言切回非 Markdown、另存为其它扩展名或重命名后自动返回源码。 |
-| 2026-11-23 | 自动更新（0.3.0）：接入 MyGo 内置更新器与原生更新窗口，Ed25519 签名、GitHub Releases、增量包；菜单新增「检查更新…」；发布流程见 [06-auto-update.md](./06-auto-update.md)。 |
+| 2026-11-26 | 移除应用内更新检查：删掉菜单项、工具栏按钮、`updater` 插件与 `mygo.json` 的 `updates`，发布流水不再签名；同时移除「联系作者」整块（博客 / X / 更多产品）。见 [06-auto-update.md](./06-auto-update.md)。 |
+| 2026-11-23 | 自动更新（0.3.0，已于 2026-11-26 移除）：接入 MyGo 内置更新器与原生更新窗口，Ed25519 签名、GitHub Releases、增量包。 |
 | 2026-11-23 | 0.3.1：发布产物改用 `mygo build` 默认命名（`mnote-0.3.1-arm64.dmg`、`mnote-setup-0.3.1-amd64.exe` 等），不再重命名；CI 改用 `-upload`；macOS 不再额外提供 zip。 |
 | 2026-11-23 | 0.3.2：首页空状态的快捷键提示按平台显示，macOS 为 `⌘O` / `⌘⇧O` / `⌘N`，Windows 与 Linux 为 `Ctrl+O` / `Ctrl+Shift+O` / `Ctrl+N`；快捷键文案统一由 `internal/app/shortcut.go` 的 `shortcutText` 渲染，Markdown 预览与浏览器按钮的 tooltip 也走它。 |
 | 2026-11-23 | 跨文件搜索：`⌘⇧F` 打开居中浮层，搜索两个分栏里所有已打开标签的文本（含未保存内容与未命名文件）。输入时不自动搜索，按 `↵` 或点击右侧搜索按钮才扫描；结果按文件分组，`↑`/`↓` 选择，`↵` 打开选中项；输入框末尾的 X 清空输入与结果，`Esc` 只关闭，关闭后保留关键词和结果，方便接着点另一个结果。支持区分大小写、全词、正则，扫描在后台读取 `Buffer` 快照，结果上限每文件 200、全局 2000。 |

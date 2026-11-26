@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/i18n"
@@ -21,15 +22,37 @@ func TestAboutDialogShowsLicenseAndRepository(t *testing.T) {
 		locales.AboutLicense(),
 		"AGPL-3.0",
 		"github.com/CodeCoreLab/mnote",
-		locales.AboutContactAuthor(),
-		"blog.xiaoz.org",
-		"@xiaozblog",
-		"xphub.dev",
 	} {
 		if !tt.HasText(want) {
 			t.Errorf("about dialog does not show %q; texts %q", want, tt.Texts())
 		}
 	}
+}
+
+// The author section is gone: none of its links is drawn, in either language.
+// This is the assertion that the removal stays removed — deleting the code
+// alone would leave a future edit free to bring it back unnoticed.
+func TestAboutDialogHasNoAuthorSection(t *testing.T) {
+	gone := []string{
+		"联系作者", "Contact the Author",
+		"博客", "Blog",
+		"@xiaozblog",
+		"xphub.dev", "更多产品", "More Products",
+	}
+	for _, locale := range []string{"zh-Hans", "en"} {
+		loc := locale
+		i18n.SetLocaleFunc(func() string { return loc })
+		a := New(settings.Default(), t.TempDir())
+		a.aboutOpen = true
+		tt := ui.NewTester(a.View, 900, 700)
+		texts := strings.Join(tt.Texts(), "\n")
+		for _, bad := range gone {
+			if strings.Contains(texts, bad) {
+				t.Errorf("about dialog in %s still shows %q; texts %q", loc, bad, tt.Texts())
+			}
+		}
+	}
+	i18n.SetLocaleFunc(func() string { return "en" })
 }
 
 // The toolbar's info button is the second way into the About dialog.
@@ -48,8 +71,8 @@ func TestToolbarAboutButtonOpensDialog(t *testing.T) {
 	}
 }
 
-// The license states the terms, so it is plain text: only the project and
-// the author's pages are links.
+// The license states the terms, so it is plain text: only the project is a
+// link now that the author's pages are gone.
 func TestAboutLinksOpenInBrowser(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.aboutOpen = true
@@ -61,49 +84,23 @@ func TestAboutLinksOpenInBrowser(t *testing.T) {
 		t.Fatalf("the license opened %q, want no link", got)
 	}
 
-	for i, link := range []struct{ text, url string }{
-		{"github.com/CodeCoreLab/mnote", aboutRepoURL},
-		{"blog.xiaoz.org", aboutBlogURL},
-		{"@xiaozblog", aboutXURL},
-		{"xphub.dev", aboutProductsURL},
-	} {
-		if err := tt.Click(link.text); err != nil {
-			t.Fatalf("click %q: %v", link.text, err)
-		}
-		got := tt.OpenedURLs()
-		if len(got) != i+1 || got[i] != link.url {
-			t.Fatalf("the %q link opened %q, want %q", link.text, got, link.url)
-		}
+	if err := tt.Click("github.com/CodeCoreLab/mnote"); err != nil {
+		t.Fatalf("click the repository link: %v", err)
+	}
+	got := tt.OpenedURLs()
+	if len(got) != 1 || got[0] != aboutRepoURL {
+		t.Fatalf("the repository link opened %q, want %q", got, aboutRepoURL)
 	}
 }
 
-// The products page follows the interface language.
-func TestAboutProductsLinkFollowsLanguage(t *testing.T) {
-	cases := []struct{ locale, want string }{
-		{"zh-Hans", aboutProductsZhURL},
-		{"en", aboutProductsURL},
-	}
-	for _, c := range cases {
-		locale := c.locale
-		i18n.SetLocaleFunc(func() string { return locale })
-		if got := aboutProductsLink(); got != c.want {
-			t.Errorf("aboutProductsLink() in %s = %q, want %q", locale, got, c.want)
-		}
-	}
-	i18n.SetLocaleFunc(func() string { return "en" })
-}
-
-// The author section is translated like the rest of the dialog.
-func TestAboutDialogFollowsLanguage(t *testing.T) {
-	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
-	defer i18n.SetLocaleFunc(func() string { return "en" })
-
+// The toolbar has no update button: this app does not check for updates.
+func TestToolbarHasNoUpdateButton(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
-	a.aboutOpen = true
-	tt := ui.NewTester(a.View, 900, 700)
-	for _, want := range []string{locales.AboutContactAuthor(), "联系作者", "博客", "更多产品"} {
-		if !tt.HasText(want) {
-			t.Errorf("the Chinese about dialog does not show %q; texts %q", want, tt.Texts())
+	tt := ui.NewTester(a.View, 1200, 800)
+	frame := strings.Join(tt.Texts(), "\n")
+	for _, bad := range updateLabels {
+		if strings.Contains(frame, bad) {
+			t.Fatalf("the toolbar still shows %q", bad)
 		}
 	}
 }

@@ -9,7 +9,7 @@ This policy explains how the Mnote app and the website mnote.xphub.dev handle vi
 
 ## The app
 
-Mnote works on your files locally: nothing is uploaded, analyzed or synced, and there is no telemetry, crash reporting or usage tracking. The only network request is the update check against GitHub, which carries just the version number and platform. File names, paths and contents never leave your device.
+Mnote works on your files locally: nothing is uploaded, analyzed or synced, and there is no telemetry, crash reporting or usage tracking. The app makes no network requests at all: there is no update check and no license validation. File names, paths and contents never leave your device.
 
 ## Website access logs
 

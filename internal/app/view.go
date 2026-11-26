@@ -136,7 +136,6 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			KeyShortcuts(ui.Cmd|ui.Alt, ui.KeyS)
 		a.iconButton(c, t, iconInfo, locales.AboutApp(), a.aboutOpen, a.openAbout)
 		ui.Spacer(c)
-		a.iconButton(c, t, iconUpdate, locales.CheckForUpdates(), false, a.checkUpdates)
 		a.splitButton(c, t)
 		a.iconButton(c, t, iconSettings, locales.Settings(), a.showSettings, a.openSettings).
 			KeyShortcuts(ui.Cmd, ui.KeyComma)

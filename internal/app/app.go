@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/draft"
@@ -127,10 +126,6 @@ type App struct {
 	// change.
 	customMenuBar bool
 	menuBarNames  []string
-	// checkUpdates runs the update check, from the menu and the toolbar.
-	// It is a field because updater.CheckForUpdates panics when the plugin
-	// is not registered, as in the view tests.
-	checkUpdates func()
 
 	root           string
 	tree           *files.Tree
@@ -330,7 +325,6 @@ func New(s settings.Settings, settingsDir string) *App {
 		fontSize:      float64(s.FontSize),
 		lineHeight:    float64(s.LineHeight),
 		loadingPaths:  map[string]bool{},
-		checkUpdates:  updater.CheckForUpdates,
 	}
 }
 

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/ed25519"
-	"encoding/base64"
 	"encoding/json"
 	"image/png"
 	"io/fs"
@@ -117,32 +115,22 @@ var releaseVersion = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 // Installed apps accept only updates signed with the private half of the
 // key here, and find their manifests in the latest release of updates.github:
 // both are compiled into the app by mygo build.
-func TestUpdatesAreConfigured(t *testing.T) {
+// The app does not check for updates, so mygo.json carries no updates block:
+// a public key there would let a build sign manifests this app cannot use,
+// and would keep the signing secret in the release pipeline for no reason.
+func TestUpdatesAreNotConfigured(t *testing.T) {
 	data, err := os.ReadFile("mygo.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var cfg struct {
-		Updates *struct {
-			PublicKey string `json:"publicKey"`
-			GitHub    string `json:"github"`
-		} `json:"updates"`
+		Updates json.RawMessage `json:"updates"`
 	}
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Updates == nil {
-		t.Fatal("mygo.json has no updates: the app cannot update itself")
-	}
-	key, err := base64.StdEncoding.DecodeString(cfg.Updates.PublicKey)
-	if err != nil {
-		t.Fatalf("updates.publicKey is not base64: %v", err)
-	}
-	if len(key) != ed25519.PublicKeySize {
-		t.Fatalf("updates.publicKey is %d bytes, want an Ed25519 key of %d", len(key), ed25519.PublicKeySize)
-	}
-	if cfg.Updates.GitHub != "CodeCoreLab/mnote" {
-		t.Fatalf("updates.github is %q, want CodeCoreLab/mnote", cfg.Updates.GitHub)
+	if len(cfg.Updates) != 0 {
+		t.Fatalf("mygo.json still configures updates: %s", cfg.Updates)
 	}
 }
 

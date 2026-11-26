@@ -110,7 +110,7 @@ faq:
   - q: "Is Mnote free?"
     a: "Yes. It is open source under AGPL-3.0; the source and every release are on GitHub."
   - q: "Does it upload my files?"
-    a: "No. It works offline; the only network request is the update check against GitHub."
+    a: "No. The app makes no network requests at all, works offline and needs no account."
   - q: "Any tracking or analytics?"
     a: "Not in the app. The code is fully open source with no tracking and no anonymous usage data. The website only counts page views to see how the download page is used, with no personal data. See the [privacy policy](/en/privacy/)."
   - q: "Why does macOS or Windows warn about it?"

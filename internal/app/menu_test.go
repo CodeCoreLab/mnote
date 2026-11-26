@@ -134,48 +134,40 @@ func findMenuItem(items []*mygo.MenuItem, label string) *mygo.MenuItem {
 	return nil
 }
 
-// The update item is ours rather than the plugin's: the plugin's label
-// would panic in tests, where the plugin is not used, and could not follow
-// the app's own language the way the rest of the menu does. It and the
-// toolbar button share the app's checkUpdates hook.
-func TestCheckForUpdatesMenuEntry(t *testing.T) {
+// The update item is gone: this app does not check for updates, in the menu
+// or on the toolbar. Both tests assert the absence by the label text, since
+// the locale key is gone too — a later edit that brings either back would
+// reintroduce the text and fail here.
+var updateLabels = []string{
+	"检查更新", "检查更新…",
+	"Check for Updates", "Check for Updates…",
+}
+
+func TestNoCheckForUpdatesMenuEntry(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
-	calls := 0
-	a.checkUpdates = func() { calls++ }
-	var item *mygo.MenuItem
 	var walk func(items []*mygo.MenuItem)
 	walk = func(items []*mygo.MenuItem) {
 		for _, it := range items {
-			if it.Label == locales.CheckForUpdates() {
-				item = it
+			for _, bad := range updateLabels {
+				if it.Label == bad {
+					t.Fatalf("the menu still has a %q item", bad)
+				}
 			}
 			walk(it.Submenu)
 		}
 	}
 	walk(a.menuItems())
-	if item == nil {
-		t.Fatalf("the menu has no %q item", locales.CheckForUpdates())
-	}
-	if item.Click == nil {
-		t.Fatalf("%q has no click handler", locales.CheckForUpdates())
-	}
-	item.Click(item, nil)
-	if calls != 1 {
-		t.Fatalf("the menu item checked %d times, want 1", calls)
-	}
 }
 
-// The toolbar opens the same check as the menu.
-func TestToolbarCheckForUpdatesButton(t *testing.T) {
+// The toolbar has no update button either.
+func TestNoToolbarCheckForUpdatesButton(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
-	calls := 0
-	a.checkUpdates = func() { calls++ }
 	tt := ui.NewTester(a.View, 1200, 800)
-	if err := tt.Click(locales.CheckForUpdates()); err != nil {
-		t.Fatal(err)
-	}
-	if calls != 1 {
-		t.Fatalf("the toolbar button checked %d times, want 1", calls)
+	frame := strings.Join(tt.Texts(), "\n")
+	for _, bad := range updateLabels {
+		if strings.Contains(frame, bad) {
+			t.Fatalf("the toolbar still shows %q", bad)
+		}
 	}
 }
 
