@@ -2,6 +2,7 @@ package app
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo"
