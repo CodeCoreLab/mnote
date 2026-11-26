@@ -13,8 +13,6 @@ notes:
     code: "sudo xattr -dr com.apple.quarantine /Applications/Mnote.app"
   - text: "Windows 会提示「未知发布者」：点「更多信息」→「仍要运行」。"
   - text: "Linux 的 deb / rpm 装到 /opt，由包管理器更新，不参与应用内自更新；其他发行版可以用 Releases 里的 tar.gz 压缩包。"
-  - text: "想用应用内自更新，就用 install.sh 装到 ~/.local："
-    code: "curl -fsSL https://github.com/CodeCoreLab/mnote/releases/latest/download/install.sh | sh"
-  - text: "自动更新要求应用装在可写目录（例如 macOS 的 ~/Applications）；从只读 DMG 或 Windows 的 Program Files 机器级安装收不到更新。"
+  - text: "应用不检查更新。换新版本时，下载本期安装包覆盖安装即可，设置与草稿不受影响。"
 license_note: "Mnote 以 MIT 许可开源，源码和每个版本都在 GitHub 上。"
 ---
