@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
-	"github.com/helloxz/zpad/locales"
+	"github.com/CodeCoreLab/mnote/locales"
 )
 
 // Tray is the app's icon and menu in the system tray. It is created once the
