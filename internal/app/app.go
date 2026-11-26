@@ -297,6 +297,9 @@ type App struct {
 	// it could not be. The rest of the tray's state is kept with the app
 	// because all of it is read from the main thread, as tray clicks are.
 	tray *Tray
+	// winHidden says the app hid the window into the tray. MyGo has no query
+	// for a window's visibility, so the app remembers what it did last.
+	winHidden bool
 	// paused stops the background work the tray menu toggles.
 	paused bool
 	// quitting says the user asked to quit, so closing the window quits

@@ -7,6 +7,17 @@ import (
 	"github.com/CodeCoreLab/mnote/locales"
 )
 
+// winVisible reports whether the window is on screen. MyGo has no query for
+// it, so the app keeps the answer: a window it hid is hidden until it shows
+// it again. A window the user minimized is still shown as far as this goes,
+// which is what the tray's click acts on.
+func (a *App) winVisible() bool { return !a.winHidden }
+
+// MarkHidden records that the window has been hidden, for a caller that hid
+// it itself: the launch that starts in the tray hides the window it created
+// without writing the session RestoreSession has just read.
+func (a *App) MarkHidden() { a.winHidden = true }
+
 // ShowMainWindow shows the window and brings it to the front, from the tray
 // or from a second instance.
 func (a *App) ShowMainWindow() {
@@ -16,6 +27,7 @@ func (a *App) ShowMainWindow() {
 	a.win.Show()
 	a.win.Restore()
 	a.win.Focus()
+	a.winHidden = false
 }
 
 // HideMainWindow puts the window in the tray without quitting: the session is
@@ -26,6 +38,7 @@ func (a *App) HideMainWindow() {
 	}
 	a.saveSession()
 	a.win.Hide()
+	a.winHidden = true
 }
 
 // TogglePause turns the background work on or off, from the tray menu.

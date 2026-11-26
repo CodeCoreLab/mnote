@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
-	"github.com/CodeCoreLab/mnote/locales"
+	"github.com/helloxz/zpad/locales"
 )
 
 // Tray is the app's icon and menu in the system tray. It is created once the
@@ -27,22 +27,23 @@ func SetTrayIcons(normal, alert []byte) {
 	trayIcon, trayIconAlert = normal, alert
 }
 
-// setupTray puts an icon in the system tray. A tray that cannot be created
-// is not fatal: the window still works, so the failure is a toast, not a
-// stop.
+// setupTray puts an icon in the system tray. A tray that cannot be created is
+// not fatal: the window still works, so the failure is a toast, not a stop.
 func (a *App) setupTray() {
-	if a.win == nil || a.tray != nil {
+	if a.win == nil || a.tray != nil || len(trayIcon) == 0 {
 		return
 	}
-	// A named tray lets the platform remember what the user chose: where the
-	// icon sits on macOS, whether it is in the overflow area on Windows.
-	// ID is optional in MyGo, so a build against an older version still
-	// compiles without it.
-	menu := a.buildTrayMenu()
+	// No menu in the options: left click then reaches OnClick, which shows the
+	// window, and the menu opens on right click instead. For an editor whose
+	// window is the point, that saves a step on the common gesture.
+	//
+	// ID names the icon across launches: on macOS the menu bar item returns to
+	// where the user dragged it, and on Windows the icon keeps whether the user
+	// put it on the taskbar or in the overflow area.
 	t, err := mygo.NewTray(mygo.TrayOptions{
+		ID:      "mnote-tray",
 		Icon:    trayIcon,
 		ToolTip: "Mnote",
-		Menu:    menu,
 	})
 	if err != nil {
 		log.Printf("tray: %v", err)
@@ -51,12 +52,23 @@ func (a *App) setupTray() {
 	}
 	a.tray = &Tray{t: t}
 
-	// Left click shows the window: for a monitoring app the fastest path from
-	// icon to state matters more than a menu on the first click. The menu
-	// stays reachable on right click, which is also Control+click on macOS.
+	t.OnClick(func() {
+		if a.win == nil {
+			return
+		}
+		// Clicking the icon acts on the window in front of the user: a hidden
+		// window comes back, and a visible one goes away.
+		if a.winVisible() {
+			a.HideMainWindow()
+			return
+		}
+		a.ShowMainWindow()
+	})
 	t.OnRightClick(func() {
 		t.SetMenu(a.buildTrayMenu())
 		t.PopUpMenu()
+		// Cleared once the menu closes, so a later left click reaches OnClick
+		// again instead of showing the menu.
 		t.SetMenu(nil)
 	})
 }
@@ -65,7 +77,7 @@ func (a *App) setupTray() {
 //
 // A checkbox item is Type: mygo.MenuItemCheckbox with Checked, and its Click
 // writes the new state back with SetChecked; Role is for the system's own
-// items such as Undo and Quit.
+// items such as Quit.
 func (a *App) buildTrayMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{
@@ -124,15 +136,22 @@ func (a *App) setTrayTooltip(s string) {
 
 // setTrayAlert switches between the normal and the alert icon, so a problem
 // shows without the window being open.
+//
+// The second argument of SetIcon is whether the icon is a template: a template
+// is drawn in one colour and the system tints it for a light or a dark bar,
+// which would erase the difference between these two. They are not templates,
+// so their colours survive.
 func (a *App) setTrayAlert(on bool) {
 	if a.tray == nil {
 		return
 	}
-	if on {
-		a.tray.t.SetIcon(trayIconAlert)
-		return
+	icon := trayIcon
+	if on && len(trayIconAlert) > 0 {
+		icon = trayIconAlert
 	}
-	a.tray.t.SetIcon(trayIcon)
+	if err := a.tray.t.SetIcon(icon, false); err != nil {
+		log.Printf("tray icon: %v", err)
+	}
 }
 
 // destroyTray removes the icon, so no ghost is left behind once the process

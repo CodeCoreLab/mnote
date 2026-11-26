@@ -118,10 +118,15 @@ func main() {
 		// The tray and the close-to-tray behaviour need the window: the first
 		// puts an icon beside it, the second hides it when the user closes it.
 		a.SetupTrayAndClose()
-		// A login launch stays in the tray: the window it created is there,
-		// but hidden, so the icon is the way back in.
+		// A login launch stays in the tray. WindowOptions has no Hidden field,
+		// so the window is created and then hidden: it exists, ready for the
+		// icon to bring back, without appearing over whatever the user is doing.
+		//
+		// Hide, not HideMainWindow: the latter writes the session, which would
+		// overwrite the scroll positions RestoreSession has just read.
 		if app.StartHidden() {
 			win.Hide()
+			a.MarkHidden()
 		}
 		a.OpenCommandLine(os.Args[1:])
 	})
