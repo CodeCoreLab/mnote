@@ -3484,7 +3484,6 @@ func (msgs Messages) CompareFooter(limit string) string {
 	return Catalog.Format(msgs.locale, "compareFooter", map[string]any{"limit": limit})
 }
 
-
 // ShowMainWindow says "Show Main Window"
 // in the language the app shows.
 func ShowMainWindow() string { return In(i18n.Locale()).ShowMainWindow() }
@@ -3573,4 +3572,24 @@ func TrayFailed() string { return In(i18n.Locale()).TrayFailed() }
 // in the language of msgs.
 func (msgs Messages) TrayFailed() string {
 	return Catalog.Format(msgs.locale, "trayFailed", nil)
+}
+
+// CloseToTray says "Close to Tray"
+// in the language the app shows.
+func CloseToTray() string { return In(i18n.Locale()).CloseToTray() }
+
+// CloseToTray says "Close to Tray"
+// in the language of msgs.
+func (msgs Messages) CloseToTray() string {
+	return Catalog.Format(msgs.locale, "closeToTray", nil)
+}
+
+// CloseToTrayDescription says "Closing the window keeps the app running in the tray"
+// in the language the app shows.
+func CloseToTrayDescription() string { return In(i18n.Locale()).CloseToTrayDescription() }
+
+// CloseToTrayDescription says "Closing the window keeps the app running in the tray"
+// in the language of msgs.
+func (msgs Messages) CloseToTrayDescription() string {
+	return Catalog.Format(msgs.locale, "closeToTrayDescription", nil)
 }
