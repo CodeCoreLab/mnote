@@ -3,13 +3,14 @@ name: Release
 # A tag you push builds the apps and puts them in a draft release, which you
 # review and publish. macOS apps are signed ad hoc, which Gatekeeper blocks on
 # other Macs, and the Windows apps have no signature, which SmartScreen warns
-# about; the Linux apps ship as a .deb, a .rpm and a tarball with install.sh,
-# and only the tarball's install can update itself. Installed apps update
-# themselves from the release's signed update files, so publish it as the
-# latest release, not a pre-release: the manifests are fetched from
-# releases/latest/download/. `mygo build -upload` uploads the archives and
-# deltas first and the manifests last. Artifacts keep the names `mygo build`
-# gives them; the portable Windows copy is the one addition.
+# about; the Linux apps ship as a .deb, a .rpm and a tarball with install.sh.
+#
+# The app does NOT update itself (removed in 0.1.1), so `mygo.json` carries no
+# `updates` block and the builds run plain `mygo build` — passing `-upload`
+# would abort with "needs updates.github or updates.s3". Uploading is done
+# explicitly with `gh release upload --clobber` in each platform job.
+# No update-*.json manifests and no *.delta files are produced any more.
+# Users move to a new version by downloading the installer again.
 on:
   push:
     tags: ["v*"]
@@ -66,10 +67,23 @@ jobs:
           go-version-file: go.mod
       - name: Test on the platform the app ships
         run: go test ./...
-      - name: Build and upload the app and its update
+      - name: Build the app and its packages
+        run: go tool mygo build -platform darwin/arm64,darwin/amd64
+      # 应用内更新已移除（0.1.1），mygo.json 不再有 updates 块，
+      # `-upload` 会因缺少 updates.github/s3 直接报错退出 —— 改为显式上传产物。
+      # 也不再产出 update-*.json 签名清单与 *.delta 增量包。
+      - name: Upload the mac artifacts
         env:
           GH_TOKEN: ${{ github.token }}
-        run: go tool mygo build -platform darwin/arm64,darwin/amd64 -upload
+        run: |
+          # 产物路径由 mygo build 决定，不硬编码：收集 dmg 与 tar.gz 后上传
+          # macOS runner 默认 bash 3.2 没有 mapfile，用 while read 累积
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(
+            find build -type f \( -name '*.dmg' -o -name '*darwin*.tar.gz' \) ! -name '*.delta' | sort)
+          printf 'uploading: %s\n' "${files[@]}"
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no mac artifacts found under build/"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
 
   windows:
     name: Windows
@@ -82,10 +96,18 @@ jobs:
           go-version-file: go.mod
       - name: Install NSIS, for the Windows installer
         run: sudo apt-get update && sudo apt-get install -y nsis
-      - name: Build and upload the app, the installer and the update
+      - name: Build the app and its installer
+        run: go tool mygo build -platform windows/amd64
+      - name: Upload the Windows artifacts
         env:
           GH_TOKEN: ${{ github.token }}
-        run: go tool mygo build -platform windows/amd64 -upload
+        run: |
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(
+            find build -type f \( -name 'mnote-setup-*.exe' -o -name '*windows*.tar.gz' \) ! -name '*.delta' | sort)
+          printf 'uploading: %s\n' "${files[@]}"
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no windows artifacts found under build/"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
       - name: Make the portable copy
         run: |
           v=$(jq -r .version mygo.json)
@@ -126,7 +148,15 @@ jobs:
       # MyGo draws the window itself and opens GTK through purego, so no GTK
       # development packages are needed to build; the .deb and .rpm depend on
       # the runtime libraries the package metadata names.
-      - name: Build and upload the app, its packages and update
+      - name: Build the app and its packages
+        run: go tool mygo build -platform linux/amd64
+      - name: Upload the Linux artifacts
         env:
           GH_TOKEN: ${{ github.token }}
-        run: go tool mygo build -platform linux/amd64 -upload
+        run: |
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(
+            find build -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*linux*.tar.gz' \) ! -name '*.delta' | sort)
+          printf 'uploading: %s\n' "${files[@]}"
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no linux artifacts found under build/"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
