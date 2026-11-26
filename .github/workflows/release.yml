@@ -160,16 +160,27 @@ jobs:
           printf 'uploading: %s\n' "${files[@]}"
           [ ${#files[@]} -gt 0 ] || { echo "::error::no linux artifacts found under build/"; exit 1; }
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
-      # SHA256SUMS 原由 `mygo build -upload` 生成，改用 gh upload 后需自己算。
-      # 覆盖本次发布的所有资产，便于用户校验下载完整性。
-      - name: Publish SHA256SUMS
+
+  # SHA256SUMS 必须在三个平台全部上传完成后计算。
+  # 原先放在 linux job 里：三个平台并行，linux 先跑完时 windows/macos 的资产
+  # 可能还没上传，gh release download 拿到的是上一次运行的残留文件 —— 实测
+  # 校验和与最终资产不符（portable.zip / setup.exe 两项 FAILED）。
+  checksums:
+    name: Checksums
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compute and upload SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" --dir dist -p '*' || true
-          cd dist
-          # 排除自指：先把已有 SHA256SUMS 删掉再计算
+          mkdir -p dist && cd dist
+          gh release download "$GITHUB_REF_NAME" --dir . --clobber -p '*'
+          # 排除自指：先删掉可能存在的旧清单再计算
           rm -f SHA256SUMS
           sha256sum * > SHA256SUMS
+          echo '--- SHA256SUMS ---'
           cat SHA256SUMS
+          echo '--- self check ---'
+          sha256sum -c SHA256SUMS
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
