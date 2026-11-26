@@ -32,13 +32,16 @@ func (a *App) ShowMainWindow() {
 
 // HideMainWindow puts the window in the tray without quitting: the session is
 // written first, so the next launch restores the layout the user left.
+//
+// The session is written even when there is no window to hide. The intent is
+// what the session records, and a test builds the app without one.
 func (a *App) HideMainWindow() {
+	a.saveSession()
+	a.winHidden = true
 	if a.win == nil {
 		return
 	}
-	a.saveSession()
 	a.win.Hide()
-	a.winHidden = true
 }
 
 // TogglePause turns the background work on or off, from the tray menu.
