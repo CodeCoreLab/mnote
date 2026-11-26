@@ -13,8 +13,6 @@ notes:
     code: "sudo xattr -dr com.apple.quarantine /Applications/Mnote.app"
   - text: "On Windows, SmartScreen warns about an unknown publisher: More info → Run anyway."
   - text: "On Linux the deb and rpm install into /opt and update through the package manager, not the app itself; other distributions can use the tar.gz from the release."
-  - text: "To get in-app updates, install with install.sh into ~/.local:"
-    code: "curl -fsSL https://github.com/CodeCoreLab/mnote/releases/latest/download/install.sh | sh"
-  - text: "The updater needs the app in a writable folder (such as ~/Applications on macOS); an app run from the read-only DMG, or installed machine-wide in Program Files, will not update."
+  - text: "The app does not check for updates. To move to a new version, download the current installer and install over it; settings and drafts are kept."
 license_note: "Mnote is open source under the MIT license; the source and every release live on GitHub."
 ---
