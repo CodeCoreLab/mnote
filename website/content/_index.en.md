@@ -51,7 +51,7 @@ compare_rows:
       - "Windows only"
   - label: "Price and license"
     values:
-      - "Free · AGPL-3.0, open source"
+      - "Free · MIT, open source"
       - "$99 one-time · 3 years of updates · unlimited trial"
       - "Free · GPL-3.0, open source"
   - label: "Interface language"
@@ -108,7 +108,7 @@ gallery:
 faq_title: "Questions"
 faq:
   - q: "Is Mnote free?"
-    a: "Yes. It is open source under AGPL-3.0; the source and every release are on GitHub."
+    a: "Yes. It is open source under the MIT license; the source and every release are on GitHub."
   - q: "Does it upload my files?"
     a: "No. The app makes no network requests at all, works offline and needs no account."
   - q: "Any tracking or analytics?"

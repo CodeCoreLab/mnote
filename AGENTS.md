@@ -5,7 +5,7 @@ Mnote 是一个基于 MyGo 原生 UI 的轻量级文本 / 代码编辑器：单�
 ## 背景
 
 - 仓库 `CodeCoreLab/mnote`，分支 `main`，Module `github.com/CodeCoreLab/mnote`
-- 应用名 Mnote，Bundle ID `com.codecorelab.mnote`，许可证 AGPL-3.0
+- 应用名 Mnote，Bundle ID `com.codecorelab.mnote`，许可证 MIT
 - macOS / Windows 已发布，Linux 提供 deb / rpm / tar.gz
 - 版本只写在 `mygo.json`；官网 <https://mnote.xphub.dev>
 

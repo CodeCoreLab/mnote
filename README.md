@@ -83,4 +83,6 @@ go tool mygo build        # 打包
 
 ## 许可证
 
-AGPL-3.0。基于 [ZPad](https://github.com/helloxz/zpad)（AGPL-3.0）二次开发，许可证沿用上游。
+MIT。
+
+Mnote 最初基于 [ZPad](https://github.com/helloxz/zpad)（AGPL-3.0）二次开发。上游部分仍受其 AGPL-3.0 条款约束；本仓库在此基础上重写与新增的代码以 MIT 发布。

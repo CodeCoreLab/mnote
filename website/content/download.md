@@ -16,5 +16,5 @@ notes:
   - text: "想用应用内自更新，就用 install.sh 装到 ~/.local："
     code: "curl -fsSL https://github.com/CodeCoreLab/mnote/releases/latest/download/install.sh | sh"
   - text: "自动更新要求应用装在可写目录（例如 macOS 的 ~/Applications）；从只读 DMG 或 Windows 的 Program Files 机器级安装收不到更新。"
-license_note: "Mnote 以 AGPL-3.0 开源，源码和每个版本都在 GitHub 上。"
+license_note: "Mnote 以 MIT 许可开源，源码和每个版本都在 GitHub 上。"
 ---
