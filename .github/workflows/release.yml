@@ -170,12 +170,15 @@ jobs:
     needs: [macos, windows, linux]
     runs-on: ubuntu-latest
     steps:
+      # gh 子命令需要 git 仓库上下文定位 repo，否则报
+      # "failed to run git: fatal: not a git repository"
+      - uses: actions/checkout@v7
       - name: Compute and upload SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dist && cd dist
-          gh release download "$GITHUB_REF_NAME" --dir . --clobber -p '*'
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir . --clobber -p '*'
           # 排除自指：先删掉可能存在的旧清单再计算
           rm -f SHA256SUMS
           sha256sum * > SHA256SUMS
@@ -183,4 +186,4 @@ jobs:
           cat SHA256SUMS
           echo '--- self check ---'
           sha256sum -c SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
