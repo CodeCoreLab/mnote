@@ -1,0 +1,28 @@
+{{- /*
+  One screenshot: the WebP Hugo generates from assets/screenshots, linked to
+  the same file so the lightbox can show it whole.
+
+  Arguments: name, alt, caption, class, eager.
+*/ -}}
+{{- $img := resources.Get (printf "screenshots/%s.png" .name) -}}
+{{- if not $img }}{{ errorf "shot.html: no screenshot named %q" .name }}{{ end -}}
+{{- $out := $img.Process "webp q84" -}}
+{{- $class := "shot" -}}
+{{- with .class }}{{ $class = printf "shot %s" . }}{{ end -}}
+{{- $loading := "lazy" -}}
+{{- if .eager }}{{ $loading = "eager" }}{{ end -}}
+{{- $zoom := true -}}
+{{- if eq .zoom false }}{{ $zoom = false }}{{ end -}}
+<figure class="{{ $class }}">
+  {{- if $zoom }}
+  <a class="shot-link" href="{{ $out.RelPermalink }}">
+  {{- end }}
+    <img src="{{ $out.RelPermalink }}" width="{{ $out.Width }}" height="{{ $out.Height }}" alt="{{ .alt }}"
+      loading="{{ $loading }}" decoding="async"{{ if .eager }} fetchpriority="high"{{ end }}>
+  {{- if $zoom }}
+  </a>
+  {{- end }}
+  {{- with .caption }}
+  <figcaption>{{ . }}</figcaption>
+  {{- end }}
+</figure>

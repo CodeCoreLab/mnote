@@ -1,0 +1,143 @@
+{
+  "tag_name": "v0.5.0",
+  "published_at": "2026-11-24T05:09:04Z",
+  "html_url": "https://github.com/CodeCoreLab/mnote/releases/tag/v0.5.0",
+  "body": "- 新增：自动保留未存储内容\r\n- 新增：内置更多主题可选，支持 10 余种主题\r\n- 新增：顶部工具栏新增信息和更新按钮\r\n- 新增：工作区文件树空白处右键菜单可以新建文件与文件夹\r\n- 优化：设置面板\r\n- 优化：合并 macOS 工具栏\r\n- 优化：工作区文件树排序\r\n- 其它优化和BUG修复\r\n\r\n\r\n\r\n\r\n\r\n",
+  "assets": [
+    {
+      "name": "install.ps1",
+      "size": 6898,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/install.ps1"
+    },
+    {
+      "name": "install.sh",
+      "size": 21133,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/install.sh"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 2039,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/SHA256SUMS"
+    },
+    {
+      "name": "update-darwin-amd64.json",
+      "size": 2230,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/update-darwin-amd64.json"
+    },
+    {
+      "name": "update-darwin-arm64.json",
+      "size": 2229,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/update-darwin-arm64.json"
+    },
+    {
+      "name": "update-linux-amd64.json",
+      "size": 1388,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/update-linux-amd64.json"
+    },
+    {
+      "name": "update-windows-amd64.json",
+      "size": 2234,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/update-windows-amd64.json"
+    },
+    {
+      "name": "mnote-0.3.3-to-0.5.0-darwin-amd64.delta",
+      "size": 1262846,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.3.3-to-0.5.0-darwin-amd64.delta"
+    },
+    {
+      "name": "mnote-0.3.3-to-0.5.0-darwin-arm64.delta",
+      "size": 1146470,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.3.3-to-0.5.0-darwin-arm64.delta"
+    },
+    {
+      "name": "mnote-0.3.3-to-0.5.0-windows-amd64.delta",
+      "size": 1099050,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.3.3-to-0.5.0-windows-amd64.delta"
+    },
+    {
+      "name": "mnote-0.4.0-to-0.5.0-darwin-amd64.delta",
+      "size": 1164714,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.0-to-0.5.0-darwin-amd64.delta"
+    },
+    {
+      "name": "mnote-0.4.0-to-0.5.0-darwin-arm64.delta",
+      "size": 983894,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.0-to-0.5.0-darwin-arm64.delta"
+    },
+    {
+      "name": "mnote-0.4.0-to-0.5.0-windows-amd64.delta",
+      "size": 909040,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.0-to-0.5.0-windows-amd64.delta"
+    },
+    {
+      "name": "mnote-0.4.1-to-0.5.0-darwin-amd64.delta",
+      "size": 1159987,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.1-to-0.5.0-darwin-amd64.delta"
+    },
+    {
+      "name": "mnote-0.4.1-to-0.5.0-darwin-arm64.delta",
+      "size": 1034489,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.1-to-0.5.0-darwin-arm64.delta"
+    },
+    {
+      "name": "mnote-0.4.1-to-0.5.0-linux-amd64.delta",
+      "size": 851924,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.1-to-0.5.0-linux-amd64.delta"
+    },
+    {
+      "name": "mnote-0.4.1-to-0.5.0-windows-amd64.delta",
+      "size": 993695,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.4.1-to-0.5.0-windows-amd64.delta"
+    },
+    {
+      "name": "mnote-0.5.0-1.x86_64.rpm",
+      "size": 8626545,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-1.x86_64.rpm"
+    },
+    {
+      "name": "mnote-0.5.0-amd64.dmg",
+      "size": 7179264,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-amd64.dmg"
+    },
+    {
+      "name": "mnote-0.5.0-arm64.dmg",
+      "size": 6081024,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-arm64.dmg"
+    },
+    {
+      "name": "mnote-0.5.0-darwin-amd64.tar.gz",
+      "size": 9218296,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-darwin-amd64.tar.gz"
+    },
+    {
+      "name": "mnote-0.5.0-darwin-arm64.tar.gz",
+      "size": 8339416,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-darwin-arm64.tar.gz"
+    },
+    {
+      "name": "mnote-0.5.0-linux-amd64.tar.gz",
+      "size": 8666540,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-linux-amd64.tar.gz"
+    },
+    {
+      "name": "mnote-0.5.0-windows-amd64-portable.zip",
+      "size": 8854234,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-windows-amd64-portable.zip"
+    },
+    {
+      "name": "mnote-0.5.0-windows-amd64.tar.gz",
+      "size": 8976923,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-0.5.0-windows-amd64.tar.gz"
+    },
+    {
+      "name": "mnote-setup-0.5.0-amd64.exe",
+      "size": 6823631,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote-setup-0.5.0-amd64.exe"
+    },
+    {
+      "name": "mnote_0.5.0_amd64.deb",
+      "size": 8625334,
+      "browser_download_url": "https://github.com/CodeCoreLab/mnote/releases/download/v0.5.0/mnote_0.5.0_amd64.deb"
+    }
+  ]
+}

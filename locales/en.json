@@ -1,0 +1,668 @@
+{
+  "@@locale": "en",
+  "appTagline": "Open a file or folder to start editing",
+  "shortcutsHint": "{open} Open File · {openFolder} Open Folder · {new} New File",
+  "@shortcutsHint": {
+    "placeholders": {
+      "open": {
+        "type": "String",
+        "example": "⌘O"
+      },
+      "openFolder": {
+        "type": "String",
+        "example": "⌘⇧O"
+      },
+      "new": {
+        "type": "String",
+        "example": "⌘N"
+      }
+    }
+  },
+  "aboutApp": "About Mnote",
+  "checkForUpdates": "Check for Updates…",
+  "aboutTagline": "A lightweight text editor that works out of the box",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.1.0"
+      }
+    }
+  },
+  "aboutLicense": "License",
+  "aboutRepository": "GitHub",
+  "aboutContactAuthor": "Contact the Author",
+  "aboutBlog": "Blog",
+  "aboutX": "X",
+  "aboutProducts": "More Products",
+  "newFile": "New File",
+  "openFile": "Open File",
+  "openFileEllipsis": "Open File…",
+  "openFileTitle": "Open File",
+  "openFolder": "Open Folder",
+  "openFolderEllipsis": "Open Folder…",
+  "openFolderTitle": "Open Folder",
+  "save": "Save",
+  "saveAs": "Save As…",
+  "saveFileTitle": "Save File",
+  "revealInFileManager": "Reveal in File Manager",
+  "openInBrowser": "Open in Browser",
+  "openInBrowserFailed": "Could not open in the browser",
+  "previewMarkdown": "Preview Markdown",
+  "backToSource": "Back to Source",
+  "previewMode": "Preview",
+  "previewTooLarge": "File is too large to preview",
+  "openLinkFailed": "Could not open the link",
+  "closeTab": "Close Tab",
+  "closeTabsLeft": "Close Tabs to the Left",
+  "closeTabsRight": "Close Tabs to the Right",
+  "moveToMainPane": "Move to Main Pane",
+  "moveToOtherPane": "Move to Other Pane",
+  "copyToMainPane": "Copy to Main Pane",
+  "copyToOtherPane": "Copy to Other Pane",
+  "allTabs": "All Tabs",
+  "close": "Close",
+  "cancel": "Cancel",
+  "saveAll": "Save All",
+  "dontSave": "Don't Save",
+  "restore": "Restore",
+  "done": "Done",
+  "saveChangesQuestion": "Save changes?",
+  "discardChangesQuestion": "Discard unsaved changes?",
+  "discardAndReopen": "Discard and Reopen",
+  "unsavedFilesQuestion": "{count, plural, one {# file has unsaved changes. Save it?} other {# files have unsaved changes. Save them?}}",
+  "@unsavedFilesQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "sidebarToggle": "Toggle Sidebar",
+  "splitToggle": "Toggle Split",
+  "splitMenu": "Split",
+  "splitDirection": "Split Direction",
+  "splitLeftRight": "Split Left and Right",
+  "splitTopBottom": "Split Top and Bottom",
+  "closeSplit": "Close Split",
+  "toggleSidebar": "Toggle Sidebar",
+  "toggleSplit": "Toggle Split",
+  "undo": "Undo",
+  "redo": "Redo",
+  "find": "Find",
+  "findEllipsis": "Find…",
+  "replaceEllipsis": "Replace…",
+  "searchInOpenFiles": "Search in Open Files",
+  "searchInOpenFilesEllipsis": "Search in Open Files…",
+  "searchOpenFilesLabel": "Search open files",
+  "searchCaseSensitive": "Match Case",
+  "searchWholeWord": "Whole Word",
+  "searchRegex": "Regular Expression",
+  "searchHint": "Search the text of every open tab",
+  "searchNavigateHint": "↑/↓ to choose · Enter to search or open",
+  "searchRun": "Search",
+  "searchClear": "Clear",
+  "searchPressEnter": "Press Enter or click Search",
+  "searchNoResults": "No results",
+  "searchNoOpenFiles": "No open files to search",
+  "searching": "Searching…",
+  "searchInvalidRegex": "Invalid regular expression",
+  "searchTruncated": "Showing the first matches only",
+  "searchResults": "{count, plural, one {# result} other {# results}}",
+  "@searchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "searchFiles": "{count, plural, one {# file} other {# files}}",
+  "@searchFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "caseMenu": "Convert Case",
+  "upperCase": "Uppercase",
+  "lowerCase": "Lowercase",
+  "titleCase": "Title Case",
+  "invertCase": "Invert Case",
+  "toolsMenu": "Tools",
+  "base64Group": "Base64",
+  "base64Encode": "Encode",
+  "base64Decode": "Decode",
+  "md5Group": "MD5",
+  "md5Lower32": "32-bit lowercase",
+  "md5Upper32": "32-bit uppercase",
+  "md5Lower16": "16-bit lowercase",
+  "md5Upper16": "16-bit uppercase",
+  "jsonGroup": "JSON",
+  "jsonFormat": "Format",
+  "jsonMinify": "Minify",
+  "lineNumberGroup": "Number Lines",
+  "lineNumberComma": "01,",
+  "lineNumberDot": "01. ",
+  "lineNumberParen": "01) ",
+  "lineNumberColon": "01: ",
+  "textToolNoSelection": "Select the text to process first",
+  "textToolTooLarge": "The selection is too long",
+  "textToolNotText": "The decoded data is not text",
+  "textToolEmpty": "There is nothing to decode",
+  "textToolJSONInvalid": "Invalid JSON",
+  "textToolJSONDeep": "The JSON is nested too deeply",
+  "textToolJSONLarge": "The formatted JSON is too large",
+  "textToolFailed": "The tool failed",
+  "theme": "Theme",
+  "themeLight": "Mnote Light",
+  "themeDark": "Mnote Dark",
+  "themeSystem": "Follow System",
+  "themeLightTag": "Light",
+  "themeDarkTag": "Dark",
+  "themeGroupDefault": "Default themes",
+  "themeGroupDark": "Dark themes",
+  "themeGroupLight": "Light themes",
+  "themeDescription": "Changes the colors of the window and the editor.",
+  "moreThemesEllipsis": "More Themes…",
+  "settings": "Settings",
+  "settingsEllipsis": "Settings…",
+  "settingsTitle": "Settings",
+  "menuFile": "File",
+  "menuEdit": "Edit",
+  "menuView": "View",
+  "menuEncoding": "Encoding",
+  "menuWindow": "Window",
+  "menuHelp": "Help",
+  "minimize": "Minimize",
+  "viewLog": "View Log",
+  "appearance": "Appearance",
+  "language": "Language",
+  "languageSystem": "Follow System",
+  "languageChinese": "简体中文",
+  "languageEnglish": "English",
+  "languageDescription": "The language of menus, dialogs and messages.",
+  "editorSection": "Editor",
+  "fontFamily": "Font",
+  "systemMonospace": "System Monospace",
+  "fontFamilyDescription": "The monospaced font for the editor and Markdown code.",
+  "fontSize": "Font Size",
+  "fontSizeDescription": "Editor text size, from 10 to 28.",
+  "lineHeight": "Line Height",
+  "lineHeightDescription": "Editor line spacing, from 1.2 to 2.0.",
+  "softWrap": "Word Wrap",
+  "softWrapDescription": "Wraps long lines to the pane width; the file stays unchanged.",
+  "lineNumbers": "Line Numbers",
+  "lineNumbersDescription": "Show absolute or relative line numbers, or hide the gutter.",
+  "lineNumbersAbsolute": "Absolute",
+  "lineNumbersRelative": "Relative",
+  "lineNumbersOff": "Off",
+  "tabSize": "Tab Size",
+  "tabSizeDescription": "Spaces inserted when Tab is pressed.",
+  "indent": "Indent",
+  "indentDescription": "Insert spaces or tabs when Tab is pressed.",
+  "indentSpaces": "Spaces",
+  "indentTabs": "Tabs",
+  "indentGuides": "Indent Guides",
+  "indentGuidesDescription": "Show a vertical guide for each level of indentation.",
+  "showWhitespace": "Show Whitespace",
+  "showWhitespaceDescription": "Draw spaces as dots and tabs as arrows.",
+  "whitespaceSelection": "In Selections",
+  "whitespaceNone": "Off",
+  "whitespaceAll": "All",
+  "whitespaceTrailing": "Trailing",
+  "autoClose": "Auto-close Brackets",
+  "autoCloseDescription": "Close brackets and quotes as they are typed.",
+  "vimMode": "Vim Mode (Experimental)",
+  "vimModeDescription": "Normal, insert and visual modes with Vim's motions, operators and text objects.",
+  "vimNormal": "NORMAL",
+  "vimInsert": "INSERT",
+  "vimVisual": "VISUAL",
+  "vimVisualLine": "V-LINE",
+  "vimCommand": "Vim command",
+  "filesSection": "Files",
+  "defaultEncoding": "Default Encoding",
+  "encodingDescription": "Encoding for new files.",
+  "defaultLineEnding": "Default Line Ending",
+  "lineEndingDescription": "Line ending for new files.",
+  "largeFileThreshold": "Large File Threshold",
+  "largeFileDescription": "Open files larger than this read-only.",
+  "workspaceSection": "Workspace",
+  "sidebarDefault": "Show Sidebar by Default",
+  "sidebarDefaultDescription": "Show the sidebar when the app starts.",
+  "restoreSession": "Restore Session on Launch",
+  "restoreSessionDescription": "Restore the files, splits and scroll positions from the last launch.",
+  "confirmClose": "Prompt to Save on Close",
+  "confirmCloseDescription": "Ask before closing a file with unsaved changes.",
+  "confirmCloseDisabledDescription": "Not used while unsaved content is kept: quitting keeps it instead.",
+  "keepUnsaved": "Keep Changes on Quit",
+  "keepUnsavedDescription": "Closing the window or quitting keeps unsaved tabs, including new files, and restores them on the next launch. Closing a tab still asks to save it.",
+  "restoreDefaults": "Restore Defaults",
+  "restoreDefaultsQuestion": "Restore all settings to their defaults?",
+  "settingsReset": "Settings restored to defaults",
+  "explorer": "Explorer",
+  "openFiles": "Open Files",
+  "noOpenFiles": "No open files",
+  "workspace": "Workspace",
+  "noFolder": "No folder open",
+  "openInOtherPane": "Open in Other Pane",
+  "rename": "Rename",
+  "renameLabel": "New Name",
+  "nameEmpty": "The name cannot be empty.",
+  "nameInvalid": "The name cannot contain “/” or “\\”.",
+  "nameExists": "A file or folder with that name already exists.",
+  "newFolder": "New Folder",
+  "nameLabel": "Name",
+  "create": "Create",
+  "createFailed": "Could not create {name}",
+  "@createFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "renameFailed": "Could not rename {name}",
+  "@renameFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleted": "Deleted {name}",
+  "@deleted": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "deleteFileQuestion": "Delete “{name}”?",
+  "@deleteFileQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "deleteFolderQuestion": "Delete “{name}” and everything in it?",
+  "@deleteFolderQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "docs"
+      }
+    }
+  },
+  "deletePermanent": "This cannot be undone.",
+  "deleteFailed": "Could not delete {name}",
+  "@deleteFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "deleteUnsavedTitle": "Unsaved Changes",
+  "deleteUnsavedDetail": "Save or close “{name}” before deleting it.",
+  "@deleteUnsavedDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "paneEmpty": "No file in this pane",
+  "editorPlaceholder": "Start typing…",
+  "ready": "Ready",
+  "leftPane": "Left",
+  "rightPane": "Right",
+  "topPane": "Top",
+  "bottomPane": "Bottom",
+  "plainText": "Plain Text",
+  "chooseLanguage": "Choose Language",
+  "languageFromExtension": "Language follows the file extension; rename the file to change it",
+  "languageNoHighlight": "{language} · Not highlighted",
+  "@languageNoHighlight": {
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "Go"
+      }
+    }
+  },
+  "untitled": "Untitled",
+  "untitledN": "Untitled {n}",
+  "@untitledN": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "lineColumn": "Ln {line}, Col {col}",
+  "@lineColumn": {
+    "placeholders": {
+      "line": {
+        "type": "int",
+        "example": "12"
+      },
+      "col": {
+        "type": "int",
+        "example": "34"
+      }
+    }
+  },
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "textFiles": "Text Files",
+  "allFiles": "All Files",
+  "openDialogFailed": "Could not open the dialog",
+  "openFailed": "Could not open {name}",
+  "@openFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.md"
+      }
+    }
+  },
+  "filesFailedToOpen": "{count, plural, one {# file could not be opened} other {# files could not be opened}}",
+  "@filesFailedToOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "reasonSeparator": "; ",
+  "@reasonSeparator": {
+    "description": "Between the reasons a batch of files could not be opened."
+  },
+  "saveFailed": "Could not save",
+  "closeTabFailed": "Could not close the tab",
+  "reopenFailed": "Could not reopen the file",
+  "closeFailed": "Could not close",
+  "saveSettingsFailed": "Could not save settings",
+  "loadSettingsFailed": "Could not load settings",
+  "keepUnsavedFailed": "Could not keep unsaved content",
+  "missingFiles": "{count, plural, one {# file could not be restored} other {# files could not be restored}}",
+  "@missingFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "restoredDrafts": "{count, plural, one {# unsaved file restored} other {# unsaved files restored}}",
+  "@restoredDrafts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "fileTooLarge": "Files larger than {mb} MB open read-only",
+  "@fileTooLarge": {
+    "placeholders": {
+      "mb": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "fileExceedsMax": "Files larger than {mb} MB cannot be opened",
+  "@fileExceedsMax": {
+    "placeholders": {
+      "mb": {
+        "type": "int",
+        "example": "200"
+      }
+    }
+  },
+  "isFolder": "This is a folder",
+  "binaryFile": "This is a binary file and cannot be edited as text",
+  "unknownEncoding": "Could not detect the encoding, so the file cannot open as text.",
+  "invalidEncoding": "The selected encoding cannot represent this text. Save as UTF-8 instead.",
+  "fontLoadFallback": "Could not load the bundled font; using the system monospace font.",
+  "refresh": "Refresh",
+  "showHidden": "Show Hidden Files",
+  "closeWorkspace": "Close Workspace",
+  "closeSidebar": "Close Sidebar",
+  "sidebarMenu": "Sidebar Menu",
+  "reopenWithEncoding": "Reopen with Encoding",
+  "saveWithEncoding": "Save with Encoding",
+  "lineEnding": "Line Ending",
+  "decodeFailed": "Could not decode the file with the selected encoding.",
+  "largeFileQuestion": "This file is large. Open it read-only?",
+  "openReadOnly": "Open Read-Only",
+  "readOnly": "Read-Only",
+  "opening": "Opening…",
+  "reloaded": "Reloaded from disk",
+  "noLog": "No log has been written yet",
+  "externalChangeQuestion": "The file changed on disk. What do you want to do?",
+  "reload": "Reload",
+  "keepMine": "Keep Mine",
+  "fileMissingQuestion": "The file no longer exists. Recreate it?",
+  "recreate": "Recreate",
+  "snippets": "Snippets",
+  "insertSnippetEllipsis": "Insert Snippet…",
+  "snippetFromSelectionEllipsis": "New Snippet from Selection…",
+  "snippetFromSelection": "New Snippet from Selection",
+  "snippetSearchLabel": "Search code snippets…",
+  "snippetPaletteHint": "↑↓ to choose · ↵ to insert · Esc to close",
+  "snippetVimHint": "Vim mode is on, so a snippet cannot be inserted",
+  "snippetNone": "No snippets yet",
+  "snippetNoneHint": "Use New Snippet to add one.",
+  "snippetNoMatch": "No snippet matches",
+  "snippetAllGroups": "All",
+  "snippetAllSnippets": "All Snippets",
+  "snippetGroups": "Groups",
+  "snippetNewGroup": "New Group",
+  "snippetRenameGroup": "Rename Group",
+  "snippetDeleteGroup": "Delete Group",
+  "snippetNewSnippet": "New Snippet",
+  "snippetEditTitle": "Edit Snippet",
+  "snippetNameLabel": "Name",
+  "snippetBodyLabel": "Text",
+  "snippetGroupOf": "Group: {name}",
+  "@snippetGroupOf": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "JavaScript"
+      }
+    }
+  },
+  "snippetNamePlaceholder": "e.g. console.log",
+  "snippetGroupNamePlaceholder": "Enter a group name",
+  "snippetBodyPlaceholder": "e.g. console.log(x);",
+  "snippetCount": "{count, plural, one {# snippet} other {# snippets}}",
+  "@snippetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "snippetNameEmpty": "The name cannot be empty",
+  "snippetNameTaken": "Another snippet in this group has that name",
+  "snippetGroupNameTaken": "Another group has that name",
+  "snippetNameTooLong": "The name is too long",
+  "snippetBodyEmpty": "The snippet needs some text",
+  "snippetBodyTooLarge": "The text must be at most {kb} KB",
+  "@snippetBodyTooLarge": {
+    "placeholders": {
+      "kb": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "snippetTooMany": "At most {count} snippets",
+  "@snippetTooMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "100"
+      }
+    }
+  },
+  "snippetNotFound": "The snippet no longer exists",
+  "snippetGroupNotFound": "The group no longer exists",
+  "snippetDeleteGroupQuestion": "Delete the group “{name}”?",
+  "@snippetDeleteGroupQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "JavaScript"
+      }
+    }
+  },
+  "snippetDeleteGroupDetail": "{count, plural, one {Its # snippet is deleted with it.} other {Its # snippets are deleted with it.}}",
+  "@snippetDeleteGroupDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "snippetDeleteSnippetQuestion": "Delete the snippet “{name}”?",
+  "@snippetDeleteSnippetQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "console.log"
+      }
+    }
+  },
+  "snippetInsertFailed": "Could not insert the snippet",
+  "snippetNoVim": "Snippets cannot be inserted while Vim mode is on",
+  "snippetNoTab": "Open a file first",
+  "snippetNoPreview": "A Markdown preview cannot take a snippet",
+  "snippetReadOnly": "This file is read-only",
+  "snippetNoSelection": "Select the text to save as a snippet first",
+  "snippetOtherGroups": "{count, plural, one {# snippet in other groups} other {# snippets in other groups}}",
+  "@snippetOtherGroups": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "snippetShowAll": "Show All",
+  "snippetsLoadFailed": "Could not read the snippets",
+  "snippetsSaveFailed": "Could not save the snippets",
+  "compareText": "Compare Text",
+  "compareBaseHint": "A is the base, B is the new text",
+  "compareNeedTwoTabs": "Open at least two tabs to compare.",
+  "compareSameTab": "A and B are the same tab.",
+  "compareEmptySide": "“{name}” has no content yet.",
+  "@compareEmptySide": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "untitled-1"
+      }
+    }
+  },
+  "compareTooLarge": "“{name}” is over {limit}, so it can’t be compared.",
+  "@compareTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "notes.txt"
+      },
+      "limit": {
+        "type": "String",
+        "example": "1 MB / 20,000 lines"
+      }
+    }
+  },
+  "compareLimit": "1 MB / 20,000 lines",
+  "compareReady": "Choose two tabs, then Compare.",
+  "compareRun": "Compare",
+  "compareAgain": "Compare Again",
+  "compareSwap": "Swap A and B",
+  "compareSelectTab": "Choose a tab",
+  "compareIdentical": "Both sides are identical ({count, plural, one {# line} other {# lines}}).",
+  "@compareIdentical": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "compareComparing": "Comparing…",
+  "compareStats": "+{added} −{removed}",
+  "@compareStats": {
+    "placeholders": {
+      "added": {
+        "type": "int",
+        "example": "12"
+      },
+      "removed": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "compareHunks": "{count, plural, one {# change} other {# changes}}",
+  "@compareHunks": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "comparePreviousHunk": "Previous change",
+  "compareNextHunk": "Next change",
+  "compareFooter": "Esc to close · Open tabs only · Limit {limit}",
+  "@compareFooter": {
+    "placeholders": {
+      "limit": {
+        "type": "String",
+        "example": "1 MB / 20,000 lines"
+      }
+    }
+  },
+  "showMainWindow": "Show Main Window",
+  "pauseMonitoring": "Pause Monitoring",
+  "resumeMonitoring": "Resume Monitoring",
+  "openAtLogin": "Open at Login",
+  "openAtLoginFailed": "Could not change Open at Login",
+  "openAtLoginNotApplied": "The change did not take effect; a security policy may block it",
+  "showLog": "Show Log",
+  "logDisabled": "Logging is off (MNOTE_LOG=off)",
+  "trayFailed": "Could not create the tray icon",
+  "closeToTray": "Close to Tray",
+  "closeToTrayDescription": "Closing the window keeps the app running in the tray"
+}

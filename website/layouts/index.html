@@ -1,0 +1,134 @@
+{{ define "main" }}
+{{- $h := .Params.hero -}}
+{{- $release := partialCached "release.html" . "latest" -}}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <p class="eyebrow">{{ with $release }}{{ .tag_name }} {{ i18n "is_out" }}{{ end }}</p>
+    <h1>{{ $h.title }}</h1>
+    <p class="lead">{{ $h.lead }}</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="{{ "download/" | relLangURL }}">
+        {{ partial "icon.html" "download" }}{{ $h.primary }}
+      </a>
+      <a class="btn" href="{{ site.Params.github }}" rel="noopener">
+        {{ partial "icon.html" "github" }}{{ $h.secondary }}
+      </a>
+    </div>
+    <p class="hero-note">{{ $h.note }}</p>
+  </div>
+  <div class="wrap">
+    {{- /* Two images: GitHub Light resting, One Dark under the pointer. The
+           light one holds the box open, the dark one fades in over it. */ -}}
+    {{- $light := (resources.Get (printf "screenshots/%s.png" $h.shot)).Process "webp q84" -}}
+    {{- $dark := (resources.Get (printf "screenshots/%s.png" $h.shot_hover)).Process "webp q84" -}}
+    <figure class="shot hero-shot hero-hover">
+      <img class="hero-light" src="{{ $light.RelPermalink }}" width="{{ $light.Width }}" height="{{ $light.Height }}"
+        alt="{{ $h.alt }}" fetchpriority="high" decoding="async">
+      <img class="hero-dark" src="{{ $dark.RelPermalink }}" width="{{ $dark.Width }}" height="{{ $dark.Height }}"
+        alt="" aria-hidden="true" loading="lazy" decoding="async">
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ .Params.features_title }}</h2>
+      <p>{{ .Params.features_lead }}</p>
+    </header>
+    <ul class="features">
+      {{- range .Params.features }}
+      <li class="feature">
+        <span class="feature-icon">{{ partial "icon.html" .icon }}</span>
+        <h3>{{ .title }}</h3>
+        <p>{{ .text }}</p>
+      </li>
+      {{- end }}
+    </ul>
+    {{- with .Params.features_more }}
+    <p class="features-more">{{ . }}</p>
+    {{- end }}
+  </div>
+</section>
+
+<section class="section" id="compare">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ .Params.compare_title }}</h2>
+    </header>
+    <div class="compare-scroll">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">{{ .Params.compare_label }}</span></th>
+            {{- range $i, $name := .Params.compare_columns }}
+            <th scope="col"{{ if eq $i 0 }} class="is-self"{{ end }}>{{ $name }}</th>
+            {{- end }}
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Params.compare_rows }}
+          <tr>
+            <th scope="row">{{ .label }}</th>
+            {{- range $i, $value := .values }}
+            <td data-col="{{ index $.Params.compare_columns $i }}"{{ if eq $i 0 }} class="is-self"{{ end }}>{{ $value }}</td>
+            {{- end }}
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+    {{- with .Params.compare_note }}
+    <p class="compare-note">{{ . }}</p>
+    {{- end }}
+  </div>
+</section>
+
+<section class="section" id="screenshots">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ .Params.gallery_title }}</h2>
+    </header>
+    <div class="gallery">
+      {{- range .Params.gallery }}
+      {{ partial "shot.html" (dict "name" .name "alt" .alt "caption" .caption) }}
+      {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="faq">
+      <h2>{{ .Params.faq_title }}</h2>
+      {{- range .Params.faq }}
+      <details>
+        <summary>{{ .q }}</summary>
+        <div class="faq-a">{{ .a | markdownify }}</div>
+      </details>
+      {{- end }}
+    </div>
+  </div>
+</section>
+
+{{- with $release }}
+<section class="section" id="changelog">
+  <div class="wrap">
+    <div class="changelog-head">
+      <div>
+        <h2>{{ $.Params.changelog_title }}</h2>
+        <p>{{ $.Params.changelog_lead }}</p>
+      </div>
+      <a class="link" href="{{ site.Params.github }}/releases">{{ $.Params.changelog_link }}{{ partial "icon.html" "arrow" }}</a>
+    </div>
+    <article class="release">
+      <div class="release-head">
+        <span class="version">{{ strings.TrimPrefix "v" .tag_name }}</span>
+        <time datetime="{{ .published_at }}">{{ time.AsTime .published_at | time.Format "2006-01-02" }}</time>
+      </div>
+      <div class="release-notes">{{ .body | markdownify }}</div>
+    </article>
+  </div>
+</section>
+{{- end }}
+{{ end }}

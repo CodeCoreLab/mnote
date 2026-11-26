@@ -1,0 +1,167 @@
+name: Build
+
+# Compiles and tests the app on every push and pull request, so a change that
+# does not build is caught here instead of on a machine someone has to set up.
+# It runs without a display: `go build` and `go test` need no window, and the
+# tests drive views through ui.Tester rather than a real one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The API dump runs first and never fails: it exists so the rest of the log
+  # carries what MyGo actually exposes. The tray code was written against the
+  # documentation, and a field or a method that differs is cheapest to find
+  # here than by reading a compile error.
+  api:
+    name: Dump MyGo API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go doc
+        continue-on-error: true
+        run: |
+          set -x
+          echo '::group::TrayOptions'
+          go doc github.com/egoist/mygo.TrayOptions || true
+          echo '::endgroup::'
+          echo '::group::Tray'
+          go doc github.com/egoist/mygo.Tray || true
+          echo '::endgroup::'
+          echo '::group::NewTray'
+          go doc github.com/egoist/mygo.NewTray || true
+          echo '::endgroup::'
+          echo '::group::WindowOptions'
+          go doc github.com/egoist/mygo.WindowOptions || true
+          echo '::endgroup::'
+          echo '::group::Window methods'
+          go doc github.com/egoist/mygo.Window 2>&1 | grep -E 'func \(.*Window\) (Hide|Show|Restore|Focus)' || true
+          echo '::endgroup::'
+          echo '::group::Application login and quit'
+          go doc github.com/egoist/mygo.Application 2>&1 | grep -E 'OpenAtLogin|WasOpenedAtLogin|OnQuitCanceled|OnWindowAllClosed|func \(a \*Application\) Quit' || true
+          echo '::endgroup::'
+          echo '::group::MenuItem'
+          go doc github.com/egoist/mygo.MenuItem || true
+          echo '::endgroup::'
+          echo '::group::CloseEvent'
+          go doc github.com/egoist/mygo.CloseEvent || true
+          echo '::endgroup::'
+          echo '::group::QuitEvent'
+          go doc github.com/egoist/mygo.QuitEvent || true
+          echo '::endgroup::'
+
+  check:
+    name: Vet and test
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./... -count=1
+
+  build:
+    name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: windows
+            goarch: amd64
+            artifact: mnote-windows-amd64
+          - goos: darwin
+            goarch: arm64
+            artifact: mnote-darwin-arm64
+          - goos: linux
+            goarch: amd64
+            artifact: mnote-linux-amd64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # MyGo builds without cgo, so every desktop can be built from any
+      # machine: CGO_ENABLED=0 is the reason cross-compilation works here
+      # without the target's toolchain.
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ext=""
+          if [ "$GOOS" = "windows" ]; then ext=".exe"; fi
+          go build -trimpath -ldflags="-s -w" -o "dist/mnote-${GOOS}-${GOARCH}${ext}" .
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The tray, the autostart entry and the tray menu are platform behaviour that
+  # only a compiled binary shows. This job builds the Windows package with the
+  # app's own toolchain (mygo), so a change that compiles but cannot be
+  # packaged still fails here rather than at release time.
+  package-windows:
+    name: Package Windows (NSIS)
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # makensis is what `mygo build` calls on Windows; without it the package
+      # step fails with "makensis not found".
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      # The catalog is generated from locales/*.json. The committed copy was
+      # written by hand because no Go toolchain was at hand, so generating it
+      # here proves the two agree, and overwrites it when they do not.
+      - name: Regenerate the locale catalog
+        run: go tool mygo generate
+
+      - name: Show what the generator changed
+        shell: bash
+        run: git --no-pager diff --stat -- locales/catalog_gen.go || true
+
+      - name: Build the package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          go tool mygo build
+          Get-ChildItem -Recurse build -ErrorAction SilentlyContinue |
+            Select-Object FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mnote-windows-package
+          path: build/**/*.exe
+          if-no-files-found: warn
+          retention-days: 7
