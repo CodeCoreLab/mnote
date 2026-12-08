@@ -20,7 +20,7 @@ func TestAboutDialogShowsLicenseAndRepository(t *testing.T) {
 		locales.AboutTagline(),
 		locales.AboutVersion(Version),
 		locales.AboutLicense(),
-		"MIT",
+		"AGPL-3.0",
 		"github.com/CodeCoreLab/mnote",
 	} {
 		if !tt.HasText(want) {
@@ -77,7 +77,7 @@ func TestAboutLinksOpenInBrowser(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.aboutOpen = true
 	tt := ui.NewTester(a.View, 900, 700)
-	if err := tt.Click("MIT"); err != nil {
+	if err := tt.Click("AGPL-3.0"); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.OpenedURLs(); len(got) != 0 {

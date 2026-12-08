@@ -1,0 +1,48 @@
+Mnote — 上游版权与派生声明
+==================================================
+
+Mnote 是开源项目 ZPad 的二次开发版本（派生作品），不是独立原创实现。
+
+上游项目
+--------
+  名称：    ZPad — 轻量、原生、纯粹的文本编辑器
+  仓库：    https://github.com/helloxz/zpad
+  许可：    GNU Affero General Public License v3.0 (AGPL-3.0)
+  版权：    Copyright (C) ZPad 原作者及贡献者
+
+本作品
+------
+  名称：    Mnote
+  仓库：    https://github.com/CodeCoreLab/mnote
+  许可：    GNU Affero General Public License v3.0 (AGPL-3.0)
+  版权：    Copyright (C) 2026 CodeCoreLab（仅就本作品的修改部分主张）
+
+派生范围
+--------
+以下能力沿用上游实现（部分文件与上游逐字节相同）：
+  · internal/vim/        Vim 模式（motion / operator / textobject）
+  · internal/texttools/  Base64、摘要、JSON 格式化、行号等文本工具
+  · internal/caseconv/   命名风格转换
+  · internal/files/      文件树与排序
+  · internal/atomicfile/ 原子写
+  · internal/encoding/   编码探测
+  · internal/draft/、internal/snippets/、internal/theme/、internal/settings/
+  · fonts.go、internal/app/language.go、internal/app/selections.go
+
+以下能力为本作品新增或改写：
+  · 系统托盘驻留（双态图标、关闭即收起）
+  · 五项托盘菜单（显示窗口 / 暂停监控 / 开机自启 / 查看日志 / 退出）
+  · 开机自启（设置项与托盘双向同步）
+  · 单实例保护
+  · 22 MB → 17.7 MB 的构建体积优化
+  · 移除应用内检查更新与「联系作者」区段
+
+许可义务
+--------
+依 AGPL-3.0 条款：
+  1. 本作品整体以 AGPL-3.0 分发，不得降级为其他许可。
+  2. 分发时必须随附完整许可条文（见 LICENSE）。
+  3. 网络交互使用亦视为分发，须向使用者提供对应源码。
+  4. 保留上游版权声明（本文件）。
+
+完整条文：https://www.gnu.org/licenses/agpl-3.0.txt

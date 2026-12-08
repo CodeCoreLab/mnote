@@ -91,7 +91,7 @@ func (a *App) aboutModal(c *ui.Context, t *ui.Theme) {
 			})
 			ui.Text(c, locales.AboutTagline()).FontSize(12).TextColor(t.TextMuted)
 			ui.Divider(c)
-			a.aboutValue(c, t, locales.AboutLicense(), "MIT")
+			a.aboutValue(c, t, locales.AboutLicense(), "AGPL-3.0")
 			a.aboutLink(c, t, locales.AboutRepository(), "github.com/CodeCoreLab/mnote", aboutRepoURL)
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
 				ui.Spacer(c)

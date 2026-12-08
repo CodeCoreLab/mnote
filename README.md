@@ -83,6 +83,12 @@ go tool mygo build        # 打包
 
 ## 许可证
 
-MIT。
+**AGPL-3.0**。完整条文见 [`LICENSE`](LICENSE)，上游版权与派生范围见 [`NOTICE`](NOTICE)。
 
-Mnote 最初基于 [ZPad](https://github.com/helloxz/zpad)（AGPL-3.0）二次开发。上游部分仍受其 AGPL-3.0 条款约束；本仓库在此基础上重写与新增的代码以 MIT 发布。
+Mnote 是 [ZPad](https://github.com/helloxz/zpad)（AGPL-3.0）的**二次开发版本**。
+`internal/vim/`、`internal/texttools/`、`internal/caseconv/`、`internal/files/`、
+`internal/atomicfile/` 等目录下的多个源文件与上游逐字节相同，属派生作品而非独立重写。
+依 AGPL-3.0 条款，本作品整体以同许可分发，不得降级为 MIT。
+
+0.1.1 曾将整体许可标注为 MIT 并备注「上游部分仍受 AGPL-3.0 约束」——该处理不满足
+AGPL-3.0 的整体传染要求，已于 0.1.2 撤回。

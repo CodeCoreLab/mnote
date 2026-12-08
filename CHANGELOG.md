@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.2
+
+许可证回正与署名补齐。
+
+- 变更：许可证 **MIT → AGPL-3.0**。本仓库为上游 [ZPad](https://github.com/helloxz/zpad)
+  （AGPL-3.0）的二次开发版本，`internal/vim/`、`internal/texttools/`、`internal/caseconv/`、
+  `internal/files/`、`internal/atomicfile/` 等目录下多个源文件与上游逐字节相同，
+  属派生作品。AGPL-3.0 要求派生作品整体以同许可分发。
+- 新增：根目录 `NOTICE`，载明上游项目、许可、版权归属与派生范围清单
+- 新增：应用内关于对话框显示 `AGPL-3.0`
+- 变更：Root README 许可段改为 AGPL-3.0，并订正「重写与新增的代码以 MIT 发布」的表述
+
+0.1.1 的许可变更已撤回：仅备注「上游部分仍受 AGPL-3.0 约束」不满足整体传染要求。
+
 ## 0.1.1
 
 许可证变更与功能收敛。
