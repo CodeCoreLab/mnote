@@ -109,11 +109,15 @@ func TestAboutDialogCloses(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.aboutOpen = true
 	tt := ui.NewTester(a.View, 900, 700)
-	if err := tt.Click(locales.Close()); err != nil {
-		t.Fatal(err)
+	if tt.HasText(locales.Close()) {
+		t.Fatalf("the about dialog still shows a close button; texts %q", tt.Texts())
 	}
+
+	// A corner of the window is the backdrop, outside the centered panel.
+	tt.ClickAt(10, 10)
+	tt.Frame()
 	if a.aboutOpen {
-		t.Fatal("the close button did not close the about dialog")
+		t.Fatal("clicking the backdrop did not close the about dialog")
 	}
 
 	a.aboutOpen = true

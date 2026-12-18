@@ -150,8 +150,8 @@ func TestFilterAndShortPath(t *testing.T) {
 	}
 
 	s := &Store{paths: []string{p1, p2}}
-	if got := s.Filter("ZPAD", home); !slices.Equal(got, []string{p1}) {
-		t.Fatalf("Filter(ZPAD) = %q, want [%q]", got, p1)
+	if got := s.Filter("MNOTE", home); !slices.Equal(got, []string{p1}) {
+		t.Fatalf("Filter(MNOTE) = %q, want [%q]", got, p1)
 	}
 	if got := s.Filter(filepath.Join("~", "projects"), home); !slices.Equal(got, []string{p1}) {
 		t.Fatalf("Filter(~/projects) = %q, want [%q]", got, p1)
