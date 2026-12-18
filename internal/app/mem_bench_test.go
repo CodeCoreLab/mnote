@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 	"weak"
 
 	"github.com/egoist/mygo/ui"
@@ -95,20 +96,28 @@ func TestPreviewImageScalingAndLastMarkdownCacheClear(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T, want *ui.Bitmap", src)
 	}
-	if w, h := bm.Size(); w != 1600 || h != 1000 {
-		t.Fatalf("scaled local bitmap = %d×%d, want 1600×1000", w, h)
+	if w, h := bm.Size(); w != 1512 || h != 945 {
+		t.Fatalf("scaled local bitmap = %d×%d, want 1512×945", w, h)
 	}
 
-	// Closing the last Markdown tab clears the remote preview image cache.
-	previewImages.put("https://example.com/test.png", bm)
+	// Closing the last Markdown tab removes the remote preview temp directory.
+	previewImages.clear()
+	previewImages.put(previewImages.generation(), "https://example.com/test.png", buf.Bytes())
+	cacheDir := previewImages.dirPath()
+	if cacheDir == "" {
+		t.Fatal("expected temp cache directory")
+	}
 	if _, ok := previewImages.get("https://example.com/test.png"); !ok {
-		t.Fatal("expected cached preview image")
+		t.Fatal("expected cached preview image payload")
 	}
 	a := New(settings.Default(), dir)
 	a.addDocument(docAt(filepath.Join(dir, "README.md"), "# Hi"))
 	a.removeTab(0, 0)
 	if _, ok := previewImages.get("https://example.com/test.png"); ok {
 		t.Fatal("closing the last Markdown tab left previewImages populated")
+	}
+	if _, err := os.Stat(cacheDir); !os.IsNotExist(err) {
+		t.Fatalf("temp cache dir %q still exists: err=%v", cacheDir, err)
 	}
 }
 
@@ -202,7 +211,7 @@ func TestMinifiedLongLineAndReadOnlySkipHighlight(t *testing.T) {
 		t.Fatal("minified single-line JS still enabled syntax highlighting")
 	}
 
-	// 2. Oversized read-only Go file (< 500k lines, > 1 MB limit) skips highlighting.
+	// 2. Oversized read-only Go file (< 1M lines, > 1 MB limit) skips highlighting.
 	bigGo := filepath.Join(dir, "generated.go")
 	if err := os.WriteFile(bigGo, bytes.Repeat([]byte("var x = 1234567890\n"), 70_000), 0o644); err != nil {
 		t.Fatal(err)
@@ -337,8 +346,8 @@ func TestHardMax200MBAnd100MBReadOnlyGuard(t *testing.T) {
 	// 2. Editable > 20 MB file (with LargeFileMB = 50) still skips highlight,
 	// soft wrap, and periodic full-file drafts, while remaining in unbackedDirtyDocs.
 	midGo := filepath.Join(dir, "mid21mb.go")
-	line := bytes.Repeat([]byte("var x = 1234567890 // padding to keep lines under 500k\n"), 2) // 110 B
-	if err := os.WriteFile(midGo, bytes.Repeat(line, 205_000), 0o644); err != nil {             // ~21.5 MB, 410k lines
+	line := bytes.Repeat([]byte("var x = 1234567890 // padding to keep lines under 1M\n"), 2) // 108 B
+	if err := os.WriteFile(midGo, bytes.Repeat(line, 205_000), 0o644); err != nil {           // ~21.5 MB, 410k lines
 		t.Fatal(err)
 	}
 	s := settings.Default()
@@ -372,6 +381,54 @@ func TestHardMax200MBAnd100MBReadOnlyGuard(t *testing.T) {
 	if got := a.unbackedDirtyDocs(); len(got) != 1 || got[0] != doc {
 		t.Fatalf("unbackedDirtyDocs = %v, want [doc]", got)
 	}
+}
+
+func TestCloseLargeDocumentReleasesOSMemory(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "large12mb.txt")
+	line := bytes.Repeat([]byte("2026-11-25 [INFO] memory release check line payload\n"), 2) // 104 B
+	if err := os.WriteFile(path, bytes.Repeat(line, 125_000), 0o644); err != nil {           // ~12.4 MB
+		t.Fatal(err)
+	}
+
+	a := New(settings.Default(), filepath.Join(dir, "s"))
+	tt := ui.NewTester(a.View, 1000, 700)
+	tt.Frame()
+
+	var base runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&base)
+
+	doc, err := loadDocument(path, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.addDocument(doc)
+	doc = nil
+	tt.Frame()
+
+	a.CloseActiveTab()
+	tt.Frame()
+	tt.Frame()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) && (largeDocGCRunning.Load() || largeDocGCRequested.Load()) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	// Give the goroutine a brief moment if it had not flipped running yet.
+	time.Sleep(300 * time.Millisecond)
+
+	var after runtime.MemStats
+	runtime.ReadMemStats(&after)
+	liveDelta := int64(after.HeapAlloc) - int64(base.HeapAlloc)
+	unreleasedIdle := after.HeapIdle - after.HeapReleased
+	if liveDelta > 4<<20 {
+		t.Fatalf("live HeapAlloc stayed %d bytes above baseline after closing 12 MB doc", liveDelta)
+	}
+	if unreleasedIdle > 8<<20 {
+		t.Fatalf("unreleased idle heap = %d bytes, want <= 8 MB after FreeOSMemory", unreleasedIdle)
+	}
+	runtime.KeepAlive(tt)
 }
 
 func TestStreamingChunkSearchMatchesFullTextAcrossBoundaries(t *testing.T) {
@@ -662,12 +719,12 @@ func BenchmarkMemSearch20DocsUnicode(b *testing.B) {
 
 func BenchmarkMemThemeAndTreeDepth(b *testing.B) {
 	a := New(settings.Default(), b.TempDir())
-	a.tree = files.New("/Users/user/MyProject/mnote", false)
+	a.tree = files.New("/Users/xiaoz/MyProject/zpad", false)
 	t := a.themeDefinition().UI
 	paths := []string{
-		"/Users/user/MyProject/mnote/main.go",
-		"/Users/user/MyProject/mnote/internal/app/view.go",
-		"/Users/user/MyProject/mnote/internal/encoding/encoding.go",
+		"/Users/xiaoz/MyProject/zpad/main.go",
+		"/Users/xiaoz/MyProject/zpad/internal/app/view.go",
+		"/Users/xiaoz/MyProject/zpad/internal/encoding/encoding.go",
 	}
 
 	b.ResetTimer()
