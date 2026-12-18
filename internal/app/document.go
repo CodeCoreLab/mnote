@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	maxLines          = 500_000
+	maxLines          = 1_000_000
 	maxHighlightLine  = 128 << 10
 	largeDegradeBytes = 20 << 20
 	hardMaxFileMB     = 200
@@ -42,6 +42,11 @@ type Document struct {
 	Size     int64
 	ModTime  time.Time
 	ReadOnly bool
+	// Indent is the indentation the text had when it was last set, and
+	// indentInit says it was read: an edit does not change how a file is
+	// written, as the editor reads it.
+	indent     editor.Indentation
+	indentInit bool
 	// UntitledSeq is the number the document was created with, for the name
 	// its save dialog starts from; 0 for a document with a path.
 	UntitledSeq int
@@ -62,15 +67,28 @@ type Document struct {
 
 	// md are the Markdown preview's options, shared by every preview of the
 	// document; nil until one shows. mdPath is the path their image base
-	// came from, and previewText caches the buffer at previewVersion.
-	md             *markdown.Options
-	mdPath         string
-	mdThemeUI      *ui.Theme
-	mdFontSize     float32
-	mdFontFamily   string
-	previewText    string
-	previewVersion uint64
-	previewLoaded  bool
+	// came from, mdLoadedImage notes on any goroutine that the preview
+	// decoded or fetched an image, and previewText caches the buffer at
+	// previewVersion.
+	md                *markdown.Options
+	mdPath            string
+	mdThemeUI         *ui.Theme
+	mdFontSize        float32
+	mdFontFamily      string
+	mdLoadedImage     atomic.Bool
+	previewText       string
+	previewVersion    uint64
+	previewLoaded     bool
+	previewDirtyAt    time.Time
+	previewPendingVer uint64
+	// toc is the outline of the preview's text, built on demand and kept
+	// while tocVersion is the buffer's version; tocLoaded says it has been
+	// built, even when the text is too large to outline (toc is empty and
+	// tocTooLarge says so).
+	toc         []tocHeading
+	tocVersion  uint64
+	tocLoaded   bool
+	tocTooLarge bool
 }
 
 // setLanguage gives the buffer the file's language, or none when the text
@@ -93,6 +111,8 @@ func (d *Document) selectLanguage(lang *editor.Language) {
 // too long or minified onto a huge single line, and remembers it for the
 // status bar. name is what the log calls the document.
 func (d *Document) applyLanguage(lang *editor.Language, name string) {
+	// The text or its language has changed since the indentation was read.
+	d.forgetIndent()
 	d.Language = lang
 	if lang != nil {
 		switch {
@@ -122,7 +142,7 @@ func (d *Document) applyLanguage(lang *editor.Language, name string) {
 }
 
 // noSoftWrap reports whether soft wrapping is skipped on d: read-only files
-// and files past the 20 MB / 500k-line threshold keep unwrapped lines to
+// and files past the 20 MB / 1M-line threshold keep unwrapped lines to
 // avoid full-document width scans and per-line wrap tables.
 func (d *Document) noSoftWrap() bool {
 	return d.ReadOnly || d.Buffer.Len() > largeDegradeBytes || d.Buffer.LineCount() > maxLines

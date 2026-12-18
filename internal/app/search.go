@@ -572,7 +572,7 @@ func splitPreview(h searchHit) (string, string, string) {
 // user asks, with Enter or the search button.
 func (a *App) openSearchPanel() {
 	if a.showSettings || a.aboutOpen || a.renameOpen || a.snippetsOpen ||
-		a.snippetEditOpen || a.groupEditOpen || a.diffOpen {
+		a.snippetEditOpen || a.groupEditOpen || a.diffOpen || a.recentWorkspacesOpen {
 		return
 	}
 	a.searchOpen = true
@@ -788,9 +788,6 @@ func (a *App) revealHit(h searchHit) {
 	if tab == nil {
 		a.closeSearchPanel()
 		return
-	}
-	if tab.preview {
-		tab.preview = false
 	}
 	start, end, ok := a.matchFor(h)
 	if ok {

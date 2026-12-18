@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/files"
 	"github.com/CodeCoreLab/mnote/internal/session"
+	"github.com/CodeCoreLab/mnote/internal/settings"
 	"github.com/CodeCoreLab/mnote/locales"
 )
 
@@ -76,10 +77,11 @@ func (a *App) restoreSession(st session.State) {
 			a.root = st.Root
 			a.tree = files.New(st.Root, a.Settings.ShowHidden)
 			a.treeGeneration++
+			a.recordRecentWorkspace(st.Root)
 		}
 	}
-	if st.SidebarWidth >= 160 {
-		a.Settings.SidebarWidth = st.SidebarWidth
+	if st.SidebarWidth > 0 {
+		a.Settings.SidebarWidth = settings.ClampSidebarWidth(st.SidebarWidth)
 	}
 	a.Settings.SidebarOpen = st.SidebarOpen
 	a.split = st.Split
@@ -197,6 +199,7 @@ func (a *App) restoreSession(st session.State) {
 				doc:           doc,
 				state:         &editor.State{Buffer: doc.Buffer, ReadOnly: doc.ReadOnly},
 				pendingScroll: &y,
+				pinned:        ts.Pinned,
 			})
 		}
 		p.active = ps.Active
@@ -207,6 +210,7 @@ func (a *App) restoreSession(st session.State) {
 				p.active = len(p.tabs) - 1
 			}
 		}
+		p.normalizePinnedOrder()
 		return p
 	}
 	a.left = loadPane(st.Left)
@@ -237,6 +241,19 @@ func (a *App) restoreSession(st session.State) {
 
 	if tab := a.pane(a.activePane).activeTab(); tab != nil {
 		a.revealPane, a.revealDoc = a.activePane, tab.doc.ID
+	}
+	// Seed recent-files.json once when upgrading from an older version that
+	// had a session but no recent-files store yet.
+	if a.ensureRecentFiles().Count() == 0 {
+		docs := a.openDocuments()
+		for i := len(docs) - 1; i >= 0; i-- {
+			if docs[i].Path != "" {
+				a.recordRecentFile(docs[i].Path)
+			}
+		}
+		if tab := a.activeTab(); tab != nil && tab.doc.Path != "" {
+			a.recordRecentFile(tab.doc.Path)
+		}
 	}
 	if missing > 0 {
 		a.SetToast(locales.MissingFiles(missing))
@@ -272,6 +289,7 @@ func (a *App) paneState(p Pane) session.PaneState {
 		ts := session.TabState{
 			Path:    tab.doc.Path,
 			ScrollY: float32(tab.state.ScrollY()),
+			Pinned:  tab.pinned,
 		}
 		if a.Settings.KeepUnsaved {
 			ts.Draft = tab.doc.DraftID

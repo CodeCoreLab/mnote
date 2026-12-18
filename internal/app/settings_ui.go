@@ -15,6 +15,10 @@ import (
 func (a *App) openSettings() {
 	a.renameOpen = false
 	a.aboutOpen = false
+	a.imageOpen = false
+	a.endShortcutCapture()
+	a.shortcutWarn = ""
+	a.shortcutWarnID = ""
 	a.fontSize = float64(a.Settings.FontSize)
 	a.lineHeight = float64(a.Settings.LineHeight)
 	a.showSettings = true
@@ -46,6 +50,7 @@ func (a *App) fontNames() []string {
 
 func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 	if !a.showSettings {
+		a.endShortcutCapture()
 		return
 	}
 	ui.DialogBase(c, &a.showSettings, func(backdrop, panel ui.Element) {
@@ -73,11 +78,22 @@ func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 					a.settingsEditor(c, t)
 					a.settingsFiles(c, t)
 					a.settingsWorkspace(c, t)
+					a.settingsPrivacy(c, t)
+					a.settingsShortcuts(c, t)
 				})
 			})
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
 				if ui.Button(c, locales.RestoreDefaults()).Cursor(ui.CursorPointer).Clicked() {
 					go a.confirmRestoreDefaults()
+				}
+				openConfig := ui.Button(c, locales.OpenConfigDir()).Cursor(ui.CursorPointer)
+				if a.SettingsDir == "" {
+					openConfig.Disabled(true).DimDisabled(true)
+				} else {
+					openConfig.Tooltip(a.SettingsDir)
+				}
+				if openConfig.Clicked() {
+					a.openConfigDir()
 				}
 				ui.Spacer(c)
 				if ui.Button(c, locales.Close()).Cursor(ui.CursorPointer).Clicked() {
@@ -264,8 +280,8 @@ func (a *App) settingsEditor(c *ui.Context, t *ui.Theme) {
 				a.update()
 			}
 		})
-		a.switchSetting(c, t, locales.SoftWrap(), locales.SoftWrapDescription(),
-			&a.Settings.SoftWrap, false)
+		a.switchSettingAction(c, t, locales.SoftWrap(), locales.SoftWrapDescription(),
+			&a.Settings.SoftWrap, false, false, a.syncSoftWrapMenu)
 
 		a.settingRow(c, t, locales.LineNumbers(), locales.LineNumbersDescription(), false, func() {
 			a.selectSetting(c, t, locales.LineNumbers(), lineNumbersLabel(a.Settings.LineNumbers),
@@ -300,6 +316,8 @@ func (a *App) settingsEditor(c *ui.Context, t *ui.Theme) {
 					a.Settings.UseTabs = label == locales.IndentTabs()
 				})
 		})
+		a.switchSetting(c, t, locales.FollowFileIndent(), locales.FollowFileIndentDescription(),
+			&a.Settings.IndentDetect, false)
 		a.switchSetting(c, t, locales.IndentGuides(), locales.IndentGuidesDescription(),
 			&a.Settings.ShowGuides, false)
 		a.settingRow(c, t, locales.ShowWhitespace(), locales.ShowWhitespaceDescription(), false, func() {
@@ -366,6 +384,8 @@ func (a *App) settingsFiles(c *ui.Context, t *ui.Theme) {
 
 func (a *App) settingsWorkspace(c *ui.Context, t *ui.Theme) {
 	a.settingsSection(c, t, iconFolder, locales.WorkspaceSection(), func() {
+		a.switchSetting(c, t, locales.PreviewTabs(), locales.PreviewTabsDescription(),
+			&a.Settings.PreviewTabs, false)
 		a.switchSetting(c, t, locales.SidebarDefault(), locales.SidebarDefaultDescription(),
 			&a.Settings.SidebarOpen, false)
 		a.switchSetting(c, t, locales.RestoreSession(), locales.RestoreSessionDescription(),
@@ -378,6 +398,13 @@ func (a *App) settingsWorkspace(c *ui.Context, t *ui.Theme) {
 		}
 		a.switchSettingAction(c, t, locales.ConfirmClose(), confirmDescription,
 			&a.Settings.ConfirmClose, true, a.Settings.KeepUnsaved, nil)
+	})
+}
+
+func (a *App) settingsPrivacy(c *ui.Context, t *ui.Theme) {
+	a.settingsSection(c, t, iconInfo, locales.PrivacySection(), func() {
+		a.switchSettingAction(c, t, locales.UsageStats(), locales.UsageStatsDescription(),
+			&a.Settings.UsageStats, true, false, a.syncStats)
 	})
 }
 
@@ -505,6 +532,21 @@ func (a *App) setLanguage(tag string) {
 	a.update()
 }
 
+// openConfigFolder is mygo.Shell.OpenPath, a variable so tests can record the
+// directory without opening the file manager.
+var openConfigFolder = mygo.Shell.OpenPath
+
+// openConfigDir opens the folder that holds settings.json, the session, the
+// drafts and the log in the system file manager.
+func (a *App) openConfigDir() {
+	if a.SettingsDir == "" {
+		return
+	}
+	if err := openConfigFolder(a.SettingsDir); err != nil {
+		a.SetErrorToast(locales.OpenConfigDirFailed(), err.Error())
+	}
+}
+
 func (a *App) confirmRestoreDefaults() {
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:             a.win,
@@ -522,13 +564,33 @@ func (a *App) confirmRestoreDefaults() {
 }
 
 func (a *App) restoreDefaults() {
+	a.endShortcutCapture()
+	a.shortcutWarn = ""
+	a.shortcutWarnID = ""
+	// The image settings say where pictures go and which account they go
+	// to: that is the user's setup rather than a preference, and a token is
+	// no fun to type again.
+	image := a.Settings
 	a.Settings = settings.Default()
+	a.Settings.ImagePaste = image.ImagePaste
+	a.Settings.ImageStore = image.ImageStore
+	a.Settings.ImageDirMode = image.ImageDirMode
+	a.Settings.ImageDir = image.ImageDir
+	a.Settings.ImageToken = image.ImageToken
+	a.Settings.ImageAlbumID = image.ImageAlbumID
+	a.Settings.ImageCompress = image.ImageCompress
+	a.Settings.ImageNoticeShown = image.ImageNoticeShown
+	a.syncStats()
 	a.keepUnsavedChanged()
 	a.fontSize = float64(a.Settings.FontSize)
 	a.lineHeight = float64(a.Settings.LineHeight)
 	if a.tree != nil {
 		a.tree.SetShowHidden(a.Settings.ShowHidden)
 		a.treeGeneration++
+	}
+	if a.dirTree != nil {
+		a.dirTree.SetShowHidden(a.Settings.ShowHidden)
+		a.dirGeneration++
 	}
 	a.saveSettings()
 	SetThemeSource(theme.SystemID)
@@ -538,7 +600,7 @@ func (a *App) restoreDefaults() {
 		a.Dark = false
 	}
 	mygo.App.SetLocale("")
-	a.InstallMenu()
+	a.applyShortcuts()
 	a.updateTitle()
 	a.SetToast(locales.SettingsReset())
 	a.update()

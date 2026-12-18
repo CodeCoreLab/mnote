@@ -66,6 +66,16 @@ func (msgs Messages) AboutApp() string {
 	return Catalog.Format(msgs.locale, "aboutApp", nil)
 }
 
+// CheckForUpdates says "Check for Updates…"
+// in the language the app shows.
+func CheckForUpdates() string { return In(i18n.Locale()).CheckForUpdates() }
+
+// CheckForUpdates says "Check for Updates…"
+// in the language of msgs.
+func (msgs Messages) CheckForUpdates() string {
+	return Catalog.Format(msgs.locale, "checkForUpdates", nil)
+}
+
 // AboutTagline says "A lightweight text editor that works out of the box"
 // in the language the app shows.
 func AboutTagline() string { return In(i18n.Locale()).AboutTagline() }
@@ -104,6 +114,76 @@ func AboutRepository() string { return In(i18n.Locale()).AboutRepository() }
 // in the language of msgs.
 func (msgs Messages) AboutRepository() string {
 	return Catalog.Format(msgs.locale, "aboutRepository", nil)
+}
+
+// AboutContactAuthor says "Contact the Author"
+// in the language the app shows.
+func AboutContactAuthor() string { return In(i18n.Locale()).AboutContactAuthor() }
+
+// AboutContactAuthor says "Contact the Author"
+// in the language of msgs.
+func (msgs Messages) AboutContactAuthor() string {
+	return Catalog.Format(msgs.locale, "aboutContactAuthor", nil)
+}
+
+// AboutBlog says "Blog"
+// in the language the app shows.
+func AboutBlog() string { return In(i18n.Locale()).AboutBlog() }
+
+// AboutBlog says "Blog"
+// in the language of msgs.
+func (msgs Messages) AboutBlog() string {
+	return Catalog.Format(msgs.locale, "aboutBlog", nil)
+}
+
+// AboutX says "X"
+// in the language the app shows.
+func AboutX() string { return In(i18n.Locale()).AboutX() }
+
+// AboutX says "X"
+// in the language of msgs.
+func (msgs Messages) AboutX() string {
+	return Catalog.Format(msgs.locale, "aboutX", nil)
+}
+
+// AboutProducts says "More Products"
+// in the language the app shows.
+func AboutProducts() string { return In(i18n.Locale()).AboutProducts() }
+
+// AboutProducts says "More Products"
+// in the language of msgs.
+func (msgs Messages) AboutProducts() string {
+	return Catalog.Format(msgs.locale, "aboutProducts", nil)
+}
+
+// AboutWebsite says "Website"
+// in the language the app shows.
+func AboutWebsite() string { return In(i18n.Locale()).AboutWebsite() }
+
+// AboutWebsite says "Website"
+// in the language of msgs.
+func (msgs Messages) AboutWebsite() string {
+	return Catalog.Format(msgs.locale, "aboutWebsite", nil)
+}
+
+// AboutPrivacy says "Privacy Policy"
+// in the language the app shows.
+func AboutPrivacy() string { return In(i18n.Locale()).AboutPrivacy() }
+
+// AboutPrivacy says "Privacy Policy"
+// in the language of msgs.
+func (msgs Messages) AboutPrivacy() string {
+	return Catalog.Format(msgs.locale, "aboutPrivacy", nil)
+}
+
+// AboutFeedback says "Feedback"
+// in the language the app shows.
+func AboutFeedback() string { return In(i18n.Locale()).AboutFeedback() }
+
+// AboutFeedback says "Feedback"
+// in the language of msgs.
+func (msgs Messages) AboutFeedback() string {
+	return Catalog.Format(msgs.locale, "aboutFeedback", nil)
 }
 
 // NewFile says "New File"
@@ -176,6 +256,26 @@ func (msgs Messages) OpenFolderTitle() string {
 	return Catalog.Format(msgs.locale, "openFolderTitle", nil)
 }
 
+// OpenWorkspace says "Open New Workspace"
+// in the language the app shows.
+func OpenWorkspace() string { return In(i18n.Locale()).OpenWorkspace() }
+
+// OpenWorkspace says "Open New Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenWorkspace() string {
+	return Catalog.Format(msgs.locale, "openWorkspace", nil)
+}
+
+// OpenWorkspaceTitle says "Open Workspace"
+// in the language the app shows.
+func OpenWorkspaceTitle() string { return In(i18n.Locale()).OpenWorkspaceTitle() }
+
+// OpenWorkspaceTitle says "Open Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenWorkspaceTitle() string {
+	return Catalog.Format(msgs.locale, "openWorkspaceTitle", nil)
+}
+
 // Save says "Save"
 // in the language the app shows.
 func Save() string { return In(i18n.Locale()).Save() }
@@ -216,6 +316,16 @@ func (msgs Messages) RevealInFileManager() string {
 	return Catalog.Format(msgs.locale, "revealInFileManager", nil)
 }
 
+// OpenInFileManager says "Open in File Manager"
+// in the language the app shows.
+func OpenInFileManager() string { return In(i18n.Locale()).OpenInFileManager() }
+
+// OpenInFileManager says "Open in File Manager"
+// in the language of msgs.
+func (msgs Messages) OpenInFileManager() string {
+	return Catalog.Format(msgs.locale, "openInFileManager", nil)
+}
+
 // OpenInBrowser says "Open in Browser"
 // in the language the app shows.
 func OpenInBrowser() string { return In(i18n.Locale()).OpenInBrowser() }
@@ -236,6 +346,16 @@ func (msgs Messages) OpenInBrowserFailed() string {
 	return Catalog.Format(msgs.locale, "openInBrowserFailed", nil)
 }
 
+// OpenWithSystemFailed says "Could not open with the default app"
+// in the language the app shows.
+func OpenWithSystemFailed() string { return In(i18n.Locale()).OpenWithSystemFailed() }
+
+// OpenWithSystemFailed says "Could not open with the default app"
+// in the language of msgs.
+func (msgs Messages) OpenWithSystemFailed() string {
+	return Catalog.Format(msgs.locale, "openWithSystemFailed", nil)
+}
+
 // PreviewMarkdown says "Preview Markdown"
 // in the language the app shows.
 func PreviewMarkdown() string { return In(i18n.Locale()).PreviewMarkdown() }
@@ -246,11 +366,11 @@ func (msgs Messages) PreviewMarkdown() string {
 	return Catalog.Format(msgs.locale, "previewMarkdown", nil)
 }
 
-// BackToSource says "Back to Source"
+// BackToSource says "Close Preview"
 // in the language the app shows.
 func BackToSource() string { return In(i18n.Locale()).BackToSource() }
 
-// BackToSource says "Back to Source"
+// BackToSource says "Close Preview"
 // in the language of msgs.
 func (msgs Messages) BackToSource() string {
 	return Catalog.Format(msgs.locale, "backToSource", nil)
@@ -274,6 +394,46 @@ func PreviewTooLarge() string { return In(i18n.Locale()).PreviewTooLarge() }
 // in the language of msgs.
 func (msgs Messages) PreviewTooLarge() string {
 	return Catalog.Format(msgs.locale, "previewTooLarge", nil)
+}
+
+// PreviewTabHint says "Preview tab: double-click or edit to keep it"
+// in the language the app shows.
+func PreviewTabHint() string { return In(i18n.Locale()).PreviewTabHint() }
+
+// PreviewTabHint says "Preview tab: double-click or edit to keep it"
+// in the language of msgs.
+func (msgs Messages) PreviewTabHint() string {
+	return Catalog.Format(msgs.locale, "previewTabHint", nil)
+}
+
+// DocumentOutline says "Document Outline"
+// in the language the app shows.
+func DocumentOutline() string { return In(i18n.Locale()).DocumentOutline() }
+
+// DocumentOutline says "Document Outline"
+// in the language of msgs.
+func (msgs Messages) DocumentOutline() string {
+	return Catalog.Format(msgs.locale, "documentOutline", nil)
+}
+
+// NoHeadings says "No headings"
+// in the language the app shows.
+func NoHeadings() string { return In(i18n.Locale()).NoHeadings() }
+
+// NoHeadings says "No headings"
+// in the language of msgs.
+func (msgs Messages) NoHeadings() string {
+	return Catalog.Format(msgs.locale, "noHeadings", nil)
+}
+
+// OutlineTooLarge says "File is too large to outline"
+// in the language the app shows.
+func OutlineTooLarge() string { return In(i18n.Locale()).OutlineTooLarge() }
+
+// OutlineTooLarge says "File is too large to outline"
+// in the language of msgs.
+func (msgs Messages) OutlineTooLarge() string {
+	return Catalog.Format(msgs.locale, "outlineTooLarge", nil)
 }
 
 // OpenLinkFailed says "Could not open the link"
@@ -314,6 +474,36 @@ func CloseTabsRight() string { return In(i18n.Locale()).CloseTabsRight() }
 // in the language of msgs.
 func (msgs Messages) CloseTabsRight() string {
 	return Catalog.Format(msgs.locale, "closeTabsRight", nil)
+}
+
+// KeepTabOpen says "Keep Tab Open"
+// in the language the app shows.
+func KeepTabOpen() string { return In(i18n.Locale()).KeepTabOpen() }
+
+// KeepTabOpen says "Keep Tab Open"
+// in the language of msgs.
+func (msgs Messages) KeepTabOpen() string {
+	return Catalog.Format(msgs.locale, "keepTabOpen", nil)
+}
+
+// PinTab says "Pin Tab"
+// in the language the app shows.
+func PinTab() string { return In(i18n.Locale()).PinTab() }
+
+// PinTab says "Pin Tab"
+// in the language of msgs.
+func (msgs Messages) PinTab() string {
+	return Catalog.Format(msgs.locale, "pinTab", nil)
+}
+
+// UnpinTab says "Unpin Tab"
+// in the language the app shows.
+func UnpinTab() string { return In(i18n.Locale()).UnpinTab() }
+
+// UnpinTab says "Unpin Tab"
+// in the language of msgs.
+func (msgs Messages) UnpinTab() string {
+	return Catalog.Format(msgs.locale, "unpinTab", nil)
 }
 
 // MoveToMainPane says "Move to Main Pane"
@@ -1466,6 +1656,16 @@ func (msgs Messages) SoftWrapDescription() string {
 	return Catalog.Format(msgs.locale, "softWrapDescription", nil)
 }
 
+// SoftWrapUnavailable says "Word wrap is unavailable for large or read-only files."
+// in the language the app shows.
+func SoftWrapUnavailable() string { return In(i18n.Locale()).SoftWrapUnavailable() }
+
+// SoftWrapUnavailable says "Word wrap is unavailable for large or read-only files."
+// in the language of msgs.
+func (msgs Messages) SoftWrapUnavailable() string {
+	return Catalog.Format(msgs.locale, "softWrapUnavailable", nil)
+}
+
 // LineNumbers says "Line Numbers"
 // in the language the app shows.
 func LineNumbers() string { return In(i18n.Locale()).LineNumbers() }
@@ -1574,6 +1774,26 @@ func IndentTabs() string { return In(i18n.Locale()).IndentTabs() }
 // in the language of msgs.
 func (msgs Messages) IndentTabs() string {
 	return Catalog.Format(msgs.locale, "indentTabs", nil)
+}
+
+// FollowFileIndent says "Follow File Indentation"
+// in the language the app shows.
+func FollowFileIndent() string { return In(i18n.Locale()).FollowFileIndent() }
+
+// FollowFileIndent says "Follow File Indentation"
+// in the language of msgs.
+func (msgs Messages) FollowFileIndent() string {
+	return Catalog.Format(msgs.locale, "followFileIndent", nil)
+}
+
+// FollowFileIndentDescription says "Indent as the file itself does when it has an indentation. New files, and files whose lines all start at the left, us…"
+// in the language the app shows.
+func FollowFileIndentDescription() string { return In(i18n.Locale()).FollowFileIndentDescription() }
+
+// FollowFileIndentDescription says "Indent as the file itself does when it has an indentation. New files, and files whose lines all start at the left, us…"
+// in the language of msgs.
+func (msgs Messages) FollowFileIndentDescription() string {
+	return Catalog.Format(msgs.locale, "followFileIndentDescription", nil)
 }
 
 // IndentGuides says "Indent Guides"
@@ -1806,11 +2026,11 @@ func (msgs Messages) LargeFileThreshold() string {
 	return Catalog.Format(msgs.locale, "largeFileThreshold", nil)
 }
 
-// LargeFileDescription says "Open files larger than this read-only."
+// LargeFileDescription says "Open files larger than this or over 1,000,000 lines read-only."
 // in the language the app shows.
 func LargeFileDescription() string { return In(i18n.Locale()).LargeFileDescription() }
 
-// LargeFileDescription says "Open files larger than this read-only."
+// LargeFileDescription says "Open files larger than this or over 1,000,000 lines read-only."
 // in the language of msgs.
 func (msgs Messages) LargeFileDescription() string {
 	return Catalog.Format(msgs.locale, "largeFileDescription", nil)
@@ -1824,6 +2044,26 @@ func WorkspaceSection() string { return In(i18n.Locale()).WorkspaceSection() }
 // in the language of msgs.
 func (msgs Messages) WorkspaceSection() string {
 	return Catalog.Format(msgs.locale, "workspaceSection", nil)
+}
+
+// PreviewTabs says "Preview Tab on Click"
+// in the language the app shows.
+func PreviewTabs() string { return In(i18n.Locale()).PreviewTabs() }
+
+// PreviewTabs says "Preview Tab on Click"
+// in the language of msgs.
+func (msgs Messages) PreviewTabs() string {
+	return Catalog.Format(msgs.locale, "previewTabs", nil)
+}
+
+// PreviewTabsDescription says "A file clicked in the workspace tree opens as a preview tab: the next click replaces it, and a double click, an edit …"
+// in the language the app shows.
+func PreviewTabsDescription() string { return In(i18n.Locale()).PreviewTabsDescription() }
+
+// PreviewTabsDescription says "A file clicked in the workspace tree opens as a preview tab: the next click replaces it, and a double click, an edit …"
+// in the language of msgs.
+func (msgs Messages) PreviewTabsDescription() string {
+	return Catalog.Format(msgs.locale, "previewTabsDescription", nil)
 }
 
 // SidebarDefault says "Show Sidebar by Default"
@@ -1918,6 +2158,216 @@ func (msgs Messages) KeepUnsavedDescription() string {
 	return Catalog.Format(msgs.locale, "keepUnsavedDescription", nil)
 }
 
+// PrivacySection says "Privacy"
+// in the language the app shows.
+func PrivacySection() string { return In(i18n.Locale()).PrivacySection() }
+
+// PrivacySection says "Privacy"
+// in the language of msgs.
+func (msgs Messages) PrivacySection() string {
+	return Catalog.Format(msgs.locale, "privacySection", nil)
+}
+
+// UsageStats says "Anonymous Usage Stats"
+// in the language the app shows.
+func UsageStats() string { return In(i18n.Locale()).UsageStats() }
+
+// UsageStats says "Anonymous Usage Stats"
+// in the language of msgs.
+func (msgs Messages) UsageStats() string {
+	return Catalog.Format(msgs.locale, "usageStats", nil)
+}
+
+// UsageStatsDescription says "Once enabled, Mnote reports the app version, operating system version and architecture, only to estimate installation …"
+// in the language the app shows.
+func UsageStatsDescription() string { return In(i18n.Locale()).UsageStatsDescription() }
+
+// UsageStatsDescription says "Once enabled, Mnote reports the app version, operating system version and architecture, only to estimate installation …"
+// in the language of msgs.
+func (msgs Messages) UsageStatsDescription() string {
+	return Catalog.Format(msgs.locale, "usageStatsDescription", nil)
+}
+
+// ShortcutsSection says "Keyboard Shortcuts"
+// in the language the app shows.
+func ShortcutsSection() string { return In(i18n.Locale()).ShortcutsSection() }
+
+// ShortcutsSection says "Keyboard Shortcuts"
+// in the language of msgs.
+func (msgs Messages) ShortcutsSection() string {
+	return Catalog.Format(msgs.locale, "shortcutsSection", nil)
+}
+
+// ShortcutsDescription says "Customize a few common actions. Basic shortcuts such as New, Save and Copy stay fixed."
+// in the language the app shows.
+func ShortcutsDescription() string { return In(i18n.Locale()).ShortcutsDescription() }
+
+// ShortcutsDescription says "Customize a few common actions. Basic shortcuts such as New, Save and Copy stay fixed."
+// in the language of msgs.
+func (msgs Messages) ShortcutsDescription() string {
+	return Catalog.Format(msgs.locale, "shortcutsDescription", nil)
+}
+
+// DeleteLine says "Delete Line"
+// in the language the app shows.
+func DeleteLine() string { return In(i18n.Locale()).DeleteLine() }
+
+// DeleteLine says "Delete Line"
+// in the language of msgs.
+func (msgs Messages) DeleteLine() string {
+	return Catalog.Format(msgs.locale, "deleteLine", nil)
+}
+
+// FormatJSON says "Format JSON"
+// in the language the app shows.
+func FormatJSON() string { return In(i18n.Locale()).FormatJSON() }
+
+// FormatJSON says "Format JSON"
+// in the language of msgs.
+func (msgs Messages) FormatJSON() string {
+	return Catalog.Format(msgs.locale, "formatJSON", nil)
+}
+
+// ShortcutRecording says "Press shortcut…"
+// in the language the app shows.
+func ShortcutRecording() string { return In(i18n.Locale()).ShortcutRecording() }
+
+// ShortcutRecording says "Press shortcut…"
+// in the language of msgs.
+func (msgs Messages) ShortcutRecording() string {
+	return Catalog.Format(msgs.locale, "shortcutRecording", nil)
+}
+
+// ShortcutNotSet says "Not set"
+// in the language the app shows.
+func ShortcutNotSet() string { return In(i18n.Locale()).ShortcutNotSet() }
+
+// ShortcutNotSet says "Not set"
+// in the language of msgs.
+func (msgs Messages) ShortcutNotSet() string {
+	return Catalog.Format(msgs.locale, "shortcutNotSet", nil)
+}
+
+// ShortcutClear says "Clear Shortcut"
+// in the language the app shows.
+func ShortcutClear() string { return In(i18n.Locale()).ShortcutClear() }
+
+// ShortcutClear says "Clear Shortcut"
+// in the language of msgs.
+func (msgs Messages) ShortcutClear() string {
+	return Catalog.Format(msgs.locale, "shortcutClear", nil)
+}
+
+// ShortcutReset says "Reset to Default"
+// in the language the app shows.
+func ShortcutReset() string { return In(i18n.Locale()).ShortcutReset() }
+
+// ShortcutReset says "Reset to Default"
+// in the language of msgs.
+func (msgs Messages) ShortcutReset() string {
+	return Catalog.Format(msgs.locale, "shortcutReset", nil)
+}
+
+// ShortcutResetAll says "Reset Shortcuts"
+// in the language the app shows.
+func ShortcutResetAll() string { return In(i18n.Locale()).ShortcutResetAll() }
+
+// ShortcutResetAll says "Reset Shortcuts"
+// in the language of msgs.
+func (msgs Messages) ShortcutResetAll() string {
+	return Catalog.Format(msgs.locale, "shortcutResetAll", nil)
+}
+
+// ShortcutResetAllDescription says "Clear every custom key and use the defaults."
+// in the language the app shows.
+func ShortcutResetAllDescription() string { return In(i18n.Locale()).ShortcutResetAllDescription() }
+
+// ShortcutResetAllDescription says "Clear every custom key and use the defaults."
+// in the language of msgs.
+func (msgs Messages) ShortcutResetAllDescription() string {
+	return Catalog.Format(msgs.locale, "shortcutResetAllDescription", nil)
+}
+
+// ShortcutHelp says "Press Cmd, Ctrl, Alt + a key, or a function key. Esc cancels, Backspace clears."
+// in the language the app shows.
+func ShortcutHelp() string { return In(i18n.Locale()).ShortcutHelp() }
+
+// ShortcutHelp says "Press Cmd, Ctrl, Alt + a key, or a function key. Esc cancels, Backspace clears."
+// in the language of msgs.
+func (msgs Messages) ShortcutHelp() string {
+	return Catalog.Format(msgs.locale, "shortcutHelp", nil)
+}
+
+// ShortcutNeedsModifier says "Use Cmd, Ctrl, Alt or a function key."
+// in the language the app shows.
+func ShortcutNeedsModifier() string { return In(i18n.Locale()).ShortcutNeedsModifier() }
+
+// ShortcutNeedsModifier says "Use Cmd, Ctrl, Alt or a function key."
+// in the language of msgs.
+func (msgs Messages) ShortcutNeedsModifier() string {
+	return Catalog.Format(msgs.locale, "shortcutNeedsModifier", nil)
+}
+
+// ShortcutModifierOnly says "Press a key with the modifier."
+// in the language the app shows.
+func ShortcutModifierOnly() string { return In(i18n.Locale()).ShortcutModifierOnly() }
+
+// ShortcutModifierOnly says "Press a key with the modifier."
+// in the language of msgs.
+func (msgs Messages) ShortcutModifierOnly() string {
+	return Catalog.Format(msgs.locale, "shortcutModifierOnly", nil)
+}
+
+// ShortcutUnsupportedKey says "That key cannot be used."
+// in the language the app shows.
+func ShortcutUnsupportedKey() string { return In(i18n.Locale()).ShortcutUnsupportedKey() }
+
+// ShortcutUnsupportedKey says "That key cannot be used."
+// in the language of msgs.
+func (msgs Messages) ShortcutUnsupportedKey() string {
+	return Catalog.Format(msgs.locale, "shortcutUnsupportedKey", nil)
+}
+
+// ShortcutReserved says "That combination is taken by the system or a fixed menu item."
+// in the language the app shows.
+func ShortcutReserved() string { return In(i18n.Locale()).ShortcutReserved() }
+
+// ShortcutReserved says "That combination is taken by the system or a fixed menu item."
+// in the language of msgs.
+func (msgs Messages) ShortcutReserved() string {
+	return Catalog.Format(msgs.locale, "shortcutReserved", nil)
+}
+
+// ShortcutConflict says "Already used by “{name}”"
+// in the language the app shows.
+func ShortcutConflict(name string) string { return In(i18n.Locale()).ShortcutConflict(name) }
+
+// ShortcutConflict says "Already used by “{name}”"
+// in the language of msgs.
+func (msgs Messages) ShortcutConflict(name string) string {
+	return Catalog.Format(msgs.locale, "shortcutConflict", map[string]any{"name": name})
+}
+
+// ShortcutEditorConflict says "Overrides the editor's default key."
+// in the language the app shows.
+func ShortcutEditorConflict() string { return In(i18n.Locale()).ShortcutEditorConflict() }
+
+// ShortcutEditorConflict says "Overrides the editor's default key."
+// in the language of msgs.
+func (msgs Messages) ShortcutEditorConflict() string {
+	return Catalog.Format(msgs.locale, "shortcutEditorConflict", nil)
+}
+
+// ShortcutMacOption says "On macOS, ⌥ with a letter types a special character."
+// in the language the app shows.
+func ShortcutMacOption() string { return In(i18n.Locale()).ShortcutMacOption() }
+
+// ShortcutMacOption says "On macOS, ⌥ with a letter types a special character."
+// in the language of msgs.
+func (msgs Messages) ShortcutMacOption() string {
+	return Catalog.Format(msgs.locale, "shortcutMacOption", nil)
+}
+
 // RestoreDefaults says "Restore Defaults"
 // in the language the app shows.
 func RestoreDefaults() string { return In(i18n.Locale()).RestoreDefaults() }
@@ -1946,6 +2396,26 @@ func SettingsReset() string { return In(i18n.Locale()).SettingsReset() }
 // in the language of msgs.
 func (msgs Messages) SettingsReset() string {
 	return Catalog.Format(msgs.locale, "settingsReset", nil)
+}
+
+// OpenConfigDir says "Open Config Folder"
+// in the language the app shows.
+func OpenConfigDir() string { return In(i18n.Locale()).OpenConfigDir() }
+
+// OpenConfigDir says "Open Config Folder"
+// in the language of msgs.
+func (msgs Messages) OpenConfigDir() string {
+	return Catalog.Format(msgs.locale, "openConfigDir", nil)
+}
+
+// OpenConfigDirFailed says "Could not open the config folder"
+// in the language the app shows.
+func OpenConfigDirFailed() string { return In(i18n.Locale()).OpenConfigDirFailed() }
+
+// OpenConfigDirFailed says "Could not open the config folder"
+// in the language of msgs.
+func (msgs Messages) OpenConfigDirFailed() string {
+	return Catalog.Format(msgs.locale, "openConfigDirFailed", nil)
 }
 
 // Explorer says "Explorer"
@@ -1988,6 +2458,16 @@ func (msgs Messages) Workspace() string {
 	return Catalog.Format(msgs.locale, "workspace", nil)
 }
 
+// Home says "Home"
+// in the language the app shows.
+func Home() string { return In(i18n.Locale()).Home() }
+
+// Home says "Home"
+// in the language of msgs.
+func (msgs Messages) Home() string {
+	return Catalog.Format(msgs.locale, "home", nil)
+}
+
 // NoFolder says "No folder open"
 // in the language the app shows.
 func NoFolder() string { return In(i18n.Locale()).NoFolder() }
@@ -1996,6 +2476,26 @@ func NoFolder() string { return In(i18n.Locale()).NoFolder() }
 // in the language of msgs.
 func (msgs Messages) NoFolder() string {
 	return Catalog.Format(msgs.locale, "noFolder", nil)
+}
+
+// HomeUnavailable says "The home folder could not be read"
+// in the language the app shows.
+func HomeUnavailable() string { return In(i18n.Locale()).HomeUnavailable() }
+
+// HomeUnavailable says "The home folder could not be read"
+// in the language of msgs.
+func (msgs Messages) HomeUnavailable() string {
+	return Catalog.Format(msgs.locale, "homeUnavailable", nil)
+}
+
+// OpenAsWorkspace says "Open as Workspace"
+// in the language the app shows.
+func OpenAsWorkspace() string { return In(i18n.Locale()).OpenAsWorkspace() }
+
+// OpenAsWorkspace says "Open as Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenAsWorkspace() string {
+	return Catalog.Format(msgs.locale, "openAsWorkspace", nil)
 }
 
 // OpenInOtherPane says "Open in Other Pane"
@@ -2016,6 +2516,16 @@ func Rename() string { return In(i18n.Locale()).Rename() }
 // in the language of msgs.
 func (msgs Messages) Rename() string {
 	return Catalog.Format(msgs.locale, "rename", nil)
+}
+
+// RenameFile says "Rename File"
+// in the language the app shows.
+func RenameFile() string { return In(i18n.Locale()).RenameFile() }
+
+// RenameFile says "Rename File"
+// in the language of msgs.
+func (msgs Messages) RenameFile() string {
+	return Catalog.Format(msgs.locale, "renameFile", nil)
 }
 
 // RenameLabel says "New Name"
@@ -2502,6 +3012,16 @@ func FileTooLarge(mb int) string { return In(i18n.Locale()).FileTooLarge(mb) }
 // in the language of msgs.
 func (msgs Messages) FileTooLarge(mb int) string {
 	return Catalog.Format(msgs.locale, "fileTooLarge", map[string]any{"mb": mb})
+}
+
+// FileTooManyLines says "Files with more than 1,000,000 lines open read-only"
+// in the language the app shows.
+func FileTooManyLines() string { return In(i18n.Locale()).FileTooManyLines() }
+
+// FileTooManyLines says "Files with more than 1,000,000 lines open read-only"
+// in the language of msgs.
+func (msgs Messages) FileTooManyLines() string {
+	return Catalog.Format(msgs.locale, "fileTooManyLines", nil)
 }
 
 // FileExceedsMax says "Files larger than {mb} MB cannot be opened"
@@ -3434,112 +3954,652 @@ func (msgs Messages) CompareFooter(limit string) string {
 	return Catalog.Format(msgs.locale, "compareFooter", map[string]any{"limit": limit})
 }
 
-// ShowMainWindow says "Show Main Window"
+// ImageSettings says "Images & Upload"
 // in the language the app shows.
-func ShowMainWindow() string { return In(i18n.Locale()).ShowMainWindow() }
+func ImageSettings() string { return In(i18n.Locale()).ImageSettings() }
 
-// ShowMainWindow says "Show Main Window"
+// ImageSettings says "Images & Upload"
 // in the language of msgs.
-func (msgs Messages) ShowMainWindow() string {
-	return Catalog.Format(msgs.locale, "showMainWindow", nil)
+func (msgs Messages) ImageSettings() string {
+	return Catalog.Format(msgs.locale, "imageSettings", nil)
 }
 
-// PauseMonitoring says "Pause Monitoring"
+// ImageSettingsEllipsis says "Images & Upload…"
 // in the language the app shows.
-func PauseMonitoring() string { return In(i18n.Locale()).PauseMonitoring() }
+func ImageSettingsEllipsis() string { return In(i18n.Locale()).ImageSettingsEllipsis() }
 
-// PauseMonitoring says "Pause Monitoring"
+// ImageSettingsEllipsis says "Images & Upload…"
 // in the language of msgs.
-func (msgs Messages) PauseMonitoring() string {
-	return Catalog.Format(msgs.locale, "pauseMonitoring", nil)
+func (msgs Messages) ImageSettingsEllipsis() string {
+	return Catalog.Format(msgs.locale, "imageSettingsEllipsis", nil)
 }
 
-// ResumeMonitoring says "Resume Monitoring"
+// ImagePasteLabel says "Paste images"
 // in the language the app shows.
-func ResumeMonitoring() string { return In(i18n.Locale()).ResumeMonitoring() }
+func ImagePasteLabel() string { return In(i18n.Locale()).ImagePasteLabel() }
 
-// ResumeMonitoring says "Resume Monitoring"
+// ImagePasteLabel says "Paste images"
 // in the language of msgs.
-func (msgs Messages) ResumeMonitoring() string {
-	return Catalog.Format(msgs.locale, "resumeMonitoring", nil)
+func (msgs Messages) ImagePasteLabel() string {
+	return Catalog.Format(msgs.locale, "imagePasteLabel", nil)
 }
 
-// OpenAtLogin says "Open at Login"
+// ImagePasteDescription says "Paste a screenshot or an image file into Markdown and insert a link. On by default, and pictures stay on this machine."
 // in the language the app shows.
-func OpenAtLogin() string { return In(i18n.Locale()).OpenAtLogin() }
+func ImagePasteDescription() string { return In(i18n.Locale()).ImagePasteDescription() }
 
-// OpenAtLogin says "Open at Login"
+// ImagePasteDescription says "Paste a screenshot or an image file into Markdown and insert a link. On by default, and pictures stay on this machine."
 // in the language of msgs.
-func (msgs Messages) OpenAtLogin() string {
-	return Catalog.Format(msgs.locale, "openAtLogin", nil)
+func (msgs Messages) ImagePasteDescription() string {
+	return Catalog.Format(msgs.locale, "imagePasteDescription", nil)
 }
 
-// OpenAtLoginFailed says "Could not change Open at Login"
+// ImageStoreLabel says "Storage"
 // in the language the app shows.
-func OpenAtLoginFailed() string { return In(i18n.Locale()).OpenAtLoginFailed() }
+func ImageStoreLabel() string { return In(i18n.Locale()).ImageStoreLabel() }
 
-// OpenAtLoginFailed says "Could not change Open at Login"
+// ImageStoreLabel says "Storage"
 // in the language of msgs.
-func (msgs Messages) OpenAtLoginFailed() string {
-	return Catalog.Format(msgs.locale, "openAtLoginFailed", nil)
+func (msgs Messages) ImageStoreLabel() string {
+	return Catalog.Format(msgs.locale, "imageStoreLabel", nil)
 }
 
-// OpenAtLoginNotApplied says "The change did not take effect; a security policy may block it"
+// ImageStoreLocal says "Local file"
 // in the language the app shows.
-func OpenAtLoginNotApplied() string { return In(i18n.Locale()).OpenAtLoginNotApplied() }
+func ImageStoreLocal() string { return In(i18n.Locale()).ImageStoreLocal() }
 
-// OpenAtLoginNotApplied says "The change did not take effect; a security policy may block it"
+// ImageStoreLocal says "Local file"
 // in the language of msgs.
-func (msgs Messages) OpenAtLoginNotApplied() string {
-	return Catalog.Format(msgs.locale, "openAtLoginNotApplied", nil)
+func (msgs Messages) ImageStoreLocal() string {
+	return Catalog.Format(msgs.locale, "imageStoreLocal", nil)
 }
 
-// ShowLog says "Show Log"
+// ImageStoreImgurl says "ImgURL"
 // in the language the app shows.
-func ShowLog() string { return In(i18n.Locale()).ShowLog() }
+func ImageStoreImgurl() string { return In(i18n.Locale()).ImageStoreImgurl() }
 
-// ShowLog says "Show Log"
+// ImageStoreImgurl says "ImgURL"
 // in the language of msgs.
-func (msgs Messages) ShowLog() string {
-	return Catalog.Format(msgs.locale, "showLog", nil)
+func (msgs Messages) ImageStoreImgurl() string {
+	return Catalog.Format(msgs.locale, "imageStoreImgurl", nil)
 }
 
-// LogDisabled says "Logging is off (MNOTE_LOG=off)"
+// ImageDirLabel says "Folder"
 // in the language the app shows.
-func LogDisabled() string { return In(i18n.Locale()).LogDisabled() }
+func ImageDirLabel() string { return In(i18n.Locale()).ImageDirLabel() }
 
-// LogDisabled says "Logging is off (MNOTE_LOG=off)"
+// ImageDirLabel says "Folder"
 // in the language of msgs.
-func (msgs Messages) LogDisabled() string {
-	return Catalog.Format(msgs.locale, "logDisabled", nil)
+func (msgs Messages) ImageDirLabel() string {
+	return Catalog.Format(msgs.locale, "imageDirLabel", nil)
 }
 
-// TrayFailed says "Could not create the tray icon"
+// ImageDirApp says "Mnote images folder"
 // in the language the app shows.
-func TrayFailed() string { return In(i18n.Locale()).TrayFailed() }
+func ImageDirApp() string { return In(i18n.Locale()).ImageDirApp() }
 
-// TrayFailed says "Could not create the tray icon"
+// ImageDirApp says "Mnote images folder"
 // in the language of msgs.
-func (msgs Messages) TrayFailed() string {
-	return Catalog.Format(msgs.locale, "trayFailed", nil)
+func (msgs Messages) ImageDirApp() string {
+	return Catalog.Format(msgs.locale, "imageDirApp", nil)
 }
 
-// CloseToTray says "Close to Tray"
+// ImageDirDocument says "Folder beside the document"
 // in the language the app shows.
-func CloseToTray() string { return In(i18n.Locale()).CloseToTray() }
+func ImageDirDocument() string { return In(i18n.Locale()).ImageDirDocument() }
 
-// CloseToTray says "Close to Tray"
+// ImageDirDocument says "Folder beside the document"
 // in the language of msgs.
-func (msgs Messages) CloseToTray() string {
-	return Catalog.Format(msgs.locale, "closeToTray", nil)
+func (msgs Messages) ImageDirDocument() string {
+	return Catalog.Format(msgs.locale, "imageDirDocument", nil)
 }
 
-// CloseToTrayDescription says "Closing the window keeps the app running in the tray"
+// ImageDirCustom says "Custom folder…"
 // in the language the app shows.
-func CloseToTrayDescription() string { return In(i18n.Locale()).CloseToTrayDescription() }
+func ImageDirCustom() string { return In(i18n.Locale()).ImageDirCustom() }
 
-// CloseToTrayDescription says "Closing the window keeps the app running in the tray"
+// ImageDirCustom says "Custom folder…"
 // in the language of msgs.
-func (msgs Messages) CloseToTrayDescription() string {
-	return Catalog.Format(msgs.locale, "closeToTrayDescription", nil)
+func (msgs Messages) ImageDirCustom() string {
+	return Catalog.Format(msgs.locale, "imageDirCustom", nil)
+}
+
+// ImageDirFolderLabel says "Folder"
+// in the language the app shows.
+func ImageDirFolderLabel() string { return In(i18n.Locale()).ImageDirFolderLabel() }
+
+// ImageDirFolderLabel says "Folder"
+// in the language of msgs.
+func (msgs Messages) ImageDirFolderLabel() string {
+	return Catalog.Format(msgs.locale, "imageDirFolderLabel", nil)
+}
+
+// ImageDirNone says "No folder chosen yet"
+// in the language the app shows.
+func ImageDirNone() string { return In(i18n.Locale()).ImageDirNone() }
+
+// ImageDirNone says "No folder chosen yet"
+// in the language of msgs.
+func (msgs Messages) ImageDirNone() string {
+	return Catalog.Format(msgs.locale, "imageDirNone", nil)
+}
+
+// ImageDirChoose says "Choose…"
+// in the language the app shows.
+func ImageDirChoose() string { return In(i18n.Locale()).ImageDirChoose() }
+
+// ImageDirChoose says "Choose…"
+// in the language of msgs.
+func (msgs Messages) ImageDirChoose() string {
+	return Catalog.Format(msgs.locale, "imageDirChoose", nil)
+}
+
+// ImageDirChooseTitle says "Choose Image Folder"
+// in the language the app shows.
+func ImageDirChooseTitle() string { return In(i18n.Locale()).ImageDirChooseTitle() }
+
+// ImageDirChooseTitle says "Choose Image Folder"
+// in the language of msgs.
+func (msgs Messages) ImageDirChooseTitle() string {
+	return Catalog.Format(msgs.locale, "imageDirChooseTitle", nil)
+}
+
+// ImageDirAppDescription says "Pictures go to Mnote's own images folder, and the link is an absolute path."
+// in the language the app shows.
+func ImageDirAppDescription() string { return In(i18n.Locale()).ImageDirAppDescription() }
+
+// ImageDirAppDescription says "Pictures go to Mnote's own images folder, and the link is an absolute path."
+// in the language of msgs.
+func (msgs Messages) ImageDirAppDescription() string {
+	return Catalog.Format(msgs.locale, "imageDirAppDescription", nil)
+}
+
+// ImageDirDocumentDescription says "Pictures go to an images folder beside the document, and the link is relative. An unsaved document uses Mnote's folder."
+// in the language the app shows.
+func ImageDirDocumentDescription() string { return In(i18n.Locale()).ImageDirDocumentDescription() }
+
+// ImageDirDocumentDescription says "Pictures go to an images folder beside the document, and the link is relative. An unsaved document uses Mnote's folder."
+// in the language of msgs.
+func (msgs Messages) ImageDirDocumentDescription() string {
+	return Catalog.Format(msgs.locale, "imageDirDocumentDescription", nil)
+}
+
+// ImageDirCustomDescription says "Pictures go to the folder you choose, and the link is an absolute path."
+// in the language the app shows.
+func ImageDirCustomDescription() string { return In(i18n.Locale()).ImageDirCustomDescription() }
+
+// ImageDirCustomDescription says "Pictures go to the folder you choose, and the link is an absolute path."
+// in the language of msgs.
+func (msgs Messages) ImageDirCustomDescription() string {
+	return Catalog.Format(msgs.locale, "imageDirCustomDescription", nil)
+}
+
+// ImageOpenFolder says "Open Images Folder"
+// in the language the app shows.
+func ImageOpenFolder() string { return In(i18n.Locale()).ImageOpenFolder() }
+
+// ImageOpenFolder says "Open Images Folder"
+// in the language of msgs.
+func (msgs Messages) ImageOpenFolder() string {
+	return Catalog.Format(msgs.locale, "imageOpenFolder", nil)
+}
+
+// ImageOpenFolderFailed says "Could not open the images folder"
+// in the language the app shows.
+func ImageOpenFolderFailed() string { return In(i18n.Locale()).ImageOpenFolderFailed() }
+
+// ImageOpenFolderFailed says "Could not open the images folder"
+// in the language of msgs.
+func (msgs Messages) ImageOpenFolderFailed() string {
+	return Catalog.Format(msgs.locale, "imageOpenFolderFailed", nil)
+}
+
+// ImageLinkLabel says "Link inserted"
+// in the language the app shows.
+func ImageLinkLabel() string { return In(i18n.Locale()).ImageLinkLabel() }
+
+// ImageLinkLabel says "Link inserted"
+// in the language of msgs.
+func (msgs Messages) ImageLinkLabel() string {
+	return Catalog.Format(msgs.locale, "imageLinkLabel", nil)
+}
+
+// ImageTokenLabel says "Token"
+// in the language the app shows.
+func ImageTokenLabel() string { return In(i18n.Locale()).ImageTokenLabel() }
+
+// ImageTokenLabel says "Token"
+// in the language of msgs.
+func (msgs Messages) ImageTokenLabel() string {
+	return Catalog.Format(msgs.locale, "imageTokenLabel", nil)
+}
+
+// ImageTokenDescription says "Open API token from ImgURL, starting with sk-."
+// in the language the app shows.
+func ImageTokenDescription() string { return In(i18n.Locale()).ImageTokenDescription() }
+
+// ImageTokenDescription says "Open API token from ImgURL, starting with sk-."
+// in the language of msgs.
+func (msgs Messages) ImageTokenDescription() string {
+	return Catalog.Format(msgs.locale, "imageTokenDescription", nil)
+}
+
+// ImageTokenPlaceholder says "sk-…"
+// in the language the app shows.
+func ImageTokenPlaceholder() string { return In(i18n.Locale()).ImageTokenPlaceholder() }
+
+// ImageTokenPlaceholder says "sk-…"
+// in the language of msgs.
+func (msgs Messages) ImageTokenPlaceholder() string {
+	return Catalog.Format(msgs.locale, "imageTokenPlaceholder", nil)
+}
+
+// ImageVerify says "Verify"
+// in the language the app shows.
+func ImageVerify() string { return In(i18n.Locale()).ImageVerify() }
+
+// ImageVerify says "Verify"
+// in the language of msgs.
+func (msgs Messages) ImageVerify() string {
+	return Catalog.Format(msgs.locale, "imageVerify", nil)
+}
+
+// ImageVerifying says "Verifying…"
+// in the language the app shows.
+func ImageVerifying() string { return In(i18n.Locale()).ImageVerifying() }
+
+// ImageVerifying says "Verifying…"
+// in the language of msgs.
+func (msgs Messages) ImageVerifying() string {
+	return Catalog.Format(msgs.locale, "imageVerifying", nil)
+}
+
+// ImageVerifyOK says "Token works"
+// in the language the app shows.
+func ImageVerifyOK() string { return In(i18n.Locale()).ImageVerifyOK() }
+
+// ImageVerifyOK says "Token works"
+// in the language of msgs.
+func (msgs Messages) ImageVerifyOK() string {
+	return Catalog.Format(msgs.locale, "imageVerifyOK", nil)
+}
+
+// ImageAlbumLabel says "Album"
+// in the language the app shows.
+func ImageAlbumLabel() string { return In(i18n.Locale()).ImageAlbumLabel() }
+
+// ImageAlbumLabel says "Album"
+// in the language of msgs.
+func (msgs Messages) ImageAlbumLabel() string {
+	return Catalog.Format(msgs.locale, "imageAlbumLabel", nil)
+}
+
+// ImageAlbumDefault says "Default album"
+// in the language the app shows.
+func ImageAlbumDefault() string { return In(i18n.Locale()).ImageAlbumDefault() }
+
+// ImageAlbumDefault says "Default album"
+// in the language of msgs.
+func (msgs Messages) ImageAlbumDefault() string {
+	return Catalog.Format(msgs.locale, "imageAlbumDefault", nil)
+}
+
+// ImageUploading says "Uploading…"
+// in the language the app shows.
+func ImageUploading() string { return In(i18n.Locale()).ImageUploading() }
+
+// ImageUploading says "Uploading…"
+// in the language of msgs.
+func (msgs Messages) ImageUploading() string {
+	return Catalog.Format(msgs.locale, "imageUploading", nil)
+}
+
+// ImageUploadFailed says "Upload failed"
+// in the language the app shows.
+func ImageUploadFailed() string { return In(i18n.Locale()).ImageUploadFailed() }
+
+// ImageUploadFailed says "Upload failed"
+// in the language of msgs.
+func (msgs Messages) ImageUploadFailed() string {
+	return Catalog.Format(msgs.locale, "imageUploadFailed", nil)
+}
+
+// ImageSaveFailed says "Could not save the image"
+// in the language the app shows.
+func ImageSaveFailed() string { return In(i18n.Locale()).ImageSaveFailed() }
+
+// ImageSaveFailed says "Could not save the image"
+// in the language of msgs.
+func (msgs Messages) ImageSaveFailed() string {
+	return Catalog.Format(msgs.locale, "imageSaveFailed", nil)
+}
+
+// ImageTooLarge says "Image is over 10 MB"
+// in the language the app shows.
+func ImageTooLarge() string { return In(i18n.Locale()).ImageTooLarge() }
+
+// ImageTooLarge says "Image is over 10 MB"
+// in the language of msgs.
+func (msgs Messages) ImageTooLarge() string {
+	return Catalog.Format(msgs.locale, "imageTooLarge", nil)
+}
+
+// ImageUnsupported says "This image format is not supported"
+// in the language the app shows.
+func ImageUnsupported() string { return In(i18n.Locale()).ImageUnsupported() }
+
+// ImageUnsupported says "This image format is not supported"
+// in the language of msgs.
+func (msgs Messages) ImageUnsupported() string {
+	return Catalog.Format(msgs.locale, "imageUnsupported", nil)
+}
+
+// ImageOnlyOne says "Only the first image was added"
+// in the language the app shows.
+func ImageOnlyOne() string { return In(i18n.Locale()).ImageOnlyOne() }
+
+// ImageOnlyOne says "Only the first image was added"
+// in the language of msgs.
+func (msgs Messages) ImageOnlyOne() string {
+	return Catalog.Format(msgs.locale, "imageOnlyOne", nil)
+}
+
+// ImageNoToken says "Set an ImgURL token first"
+// in the language the app shows.
+func ImageNoToken() string { return In(i18n.Locale()).ImageNoToken() }
+
+// ImageNoToken says "Set an ImgURL token first"
+// in the language of msgs.
+func (msgs Messages) ImageNoToken() string {
+	return Catalog.Format(msgs.locale, "imageNoToken", nil)
+}
+
+// ImageDisabledHint says "Pasting images is off. Turn it on in Images & Upload."
+// in the language the app shows.
+func ImageDisabledHint() string { return In(i18n.Locale()).ImageDisabledHint() }
+
+// ImageDisabledHint says "Pasting images is off. Turn it on in Images & Upload."
+// in the language of msgs.
+func (msgs Messages) ImageDisabledHint() string {
+	return Catalog.Format(msgs.locale, "imageDisabledHint", nil)
+}
+
+// ImageSavedNotice says "Image saved to {dir}. Change the folder in Images & Upload."
+// in the language the app shows.
+func ImageSavedNotice(dir string) string { return In(i18n.Locale()).ImageSavedNotice(dir) }
+
+// ImageSavedNotice says "Image saved to {dir}. Change the folder in Images & Upload."
+// in the language of msgs.
+func (msgs Messages) ImageSavedNotice(dir string) string {
+	return Catalog.Format(msgs.locale, "imageSavedNotice", map[string]any{"dir": dir})
+}
+
+// ImageTokenInvalid says "The token is invalid or expired"
+// in the language the app shows.
+func ImageTokenInvalid() string { return In(i18n.Locale()).ImageTokenInvalid() }
+
+// ImageTokenInvalid says "The token is invalid or expired"
+// in the language of msgs.
+func (msgs Messages) ImageTokenInvalid() string {
+	return Catalog.Format(msgs.locale, "imageTokenInvalid", nil)
+}
+
+// ImageNoPlan says "The account has no active plan"
+// in the language the app shows.
+func ImageNoPlan() string { return In(i18n.Locale()).ImageNoPlan() }
+
+// ImageNoPlan says "The account has no active plan"
+// in the language of msgs.
+func (msgs Messages) ImageNoPlan() string {
+	return Catalog.Format(msgs.locale, "imageNoPlan", nil)
+}
+
+// ImageQuota says "Storage space or upload quota reached"
+// in the language the app shows.
+func ImageQuota() string { return In(i18n.Locale()).ImageQuota() }
+
+// ImageQuota says "Storage space or upload quota reached"
+// in the language of msgs.
+func (msgs Messages) ImageQuota() string {
+	return Catalog.Format(msgs.locale, "imageQuota", nil)
+}
+
+// ImageRate says "Too many uploads, try again later"
+// in the language the app shows.
+func ImageRate() string { return In(i18n.Locale()).ImageRate() }
+
+// ImageRate says "Too many uploads, try again later"
+// in the language of msgs.
+func (msgs Messages) ImageRate() string {
+	return Catalog.Format(msgs.locale, "imageRate", nil)
+}
+
+// ImageTimeout says "ImgURL did not answer in time"
+// in the language the app shows.
+func ImageTimeout() string { return In(i18n.Locale()).ImageTimeout() }
+
+// ImageTimeout says "ImgURL did not answer in time"
+// in the language of msgs.
+func (msgs Messages) ImageTimeout() string {
+	return Catalog.Format(msgs.locale, "imageTimeout", nil)
+}
+
+// ImagePermission says "No permission to write the images folder"
+// in the language the app shows.
+func ImagePermission() string { return In(i18n.Locale()).ImagePermission() }
+
+// ImagePermission says "No permission to write the images folder"
+// in the language of msgs.
+func (msgs Messages) ImagePermission() string {
+	return Catalog.Format(msgs.locale, "imagePermission", nil)
+}
+
+// ImageInvalidImage says "The image could not be read"
+// in the language the app shows.
+func ImageInvalidImage() string { return In(i18n.Locale()).ImageInvalidImage() }
+
+// ImageInvalidImage says "The image could not be read"
+// in the language of msgs.
+func (msgs Messages) ImageInvalidImage() string {
+	return Catalog.Format(msgs.locale, "imageInvalidImage", nil)
+}
+
+// ImageOverLimit says "The image is too large"
+// in the language the app shows.
+func ImageOverLimit() string { return In(i18n.Locale()).ImageOverLimit() }
+
+// ImageOverLimit says "The image is too large"
+// in the language of msgs.
+func (msgs Messages) ImageOverLimit() string {
+	return Catalog.Format(msgs.locale, "imageOverLimit", nil)
+}
+
+// ImageCompressLabel says "Compress images"
+// in the language the app shows.
+func ImageCompressLabel() string { return In(i18n.Locale()).ImageCompressLabel() }
+
+// ImageCompressLabel says "Compress images"
+// in the language of msgs.
+func (msgs Messages) ImageCompressLabel() string {
+	return Catalog.Format(msgs.locale, "imageCompressLabel", nil)
+}
+
+// ImageCompressDescription says "ImgURL compresses the picture before storing it: less space on the host, and a little less quality. The upload itself…"
+// in the language the app shows.
+func ImageCompressDescription() string { return In(i18n.Locale()).ImageCompressDescription() }
+
+// ImageCompressDescription says "ImgURL compresses the picture before storing it: less space on the host, and a little less quality. The upload itself…"
+// in the language of msgs.
+func (msgs Messages) ImageCompressDescription() string {
+	return Catalog.Format(msgs.locale, "imageCompressDescription", nil)
+}
+
+// ImageTokenHintBefore says "Get a token at "
+// in the language the app shows.
+func ImageTokenHintBefore() string { return In(i18n.Locale()).ImageTokenHintBefore() }
+
+// ImageTokenHintBefore says "Get a token at "
+// in the language of msgs.
+func (msgs Messages) ImageTokenHintBefore() string {
+	return Catalog.Format(msgs.locale, "imageTokenHintBefore", nil)
+}
+
+// ImageSiteLink says "ImgURL"
+// in the language the app shows.
+func ImageSiteLink() string { return In(i18n.Locale()).ImageSiteLink() }
+
+// ImageSiteLink says "ImgURL"
+// in the language of msgs.
+func (msgs Messages) ImageSiteLink() string {
+	return Catalog.Format(msgs.locale, "imageSiteLink", nil)
+}
+
+// ImageTokenHintAfter says " → Account → Open API"
+// in the language the app shows.
+func ImageTokenHintAfter() string { return In(i18n.Locale()).ImageTokenHintAfter() }
+
+// ImageTokenHintAfter says " → Account → Open API"
+// in the language of msgs.
+func (msgs Messages) ImageTokenHintAfter() string {
+	return Catalog.Format(msgs.locale, "imageTokenHintAfter", nil)
+}
+
+// OpenRecentWorkspaces says "Recent Workspaces"
+// in the language the app shows.
+func OpenRecentWorkspaces() string { return In(i18n.Locale()).OpenRecentWorkspaces() }
+
+// OpenRecentWorkspaces says "Recent Workspaces"
+// in the language of msgs.
+func (msgs Messages) OpenRecentWorkspaces() string {
+	return Catalog.Format(msgs.locale, "openRecentWorkspaces", nil)
+}
+
+// OpenRecentWorkspacesEllipsis says "Open Recent Workspace"
+// in the language the app shows.
+func OpenRecentWorkspacesEllipsis() string { return In(i18n.Locale()).OpenRecentWorkspacesEllipsis() }
+
+// OpenRecentWorkspacesEllipsis says "Open Recent Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenRecentWorkspacesEllipsis() string {
+	return Catalog.Format(msgs.locale, "openRecentWorkspacesEllipsis", nil)
+}
+
+// RecentWorkspacesSearchLabel says "Search workspaces…"
+// in the language the app shows.
+func RecentWorkspacesSearchLabel() string { return In(i18n.Locale()).RecentWorkspacesSearchLabel() }
+
+// RecentWorkspacesSearchLabel says "Search workspaces…"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesSearchLabel() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesSearchLabel", nil)
+}
+
+// RecentWorkspacesCurrent says "Current"
+// in the language the app shows.
+func RecentWorkspacesCurrent() string { return In(i18n.Locale()).RecentWorkspacesCurrent() }
+
+// RecentWorkspacesCurrent says "Current"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesCurrent() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesCurrent", nil)
+}
+
+// RecentWorkspacesEmpty says "No recent workspaces yet"
+// in the language the app shows.
+func RecentWorkspacesEmpty() string { return In(i18n.Locale()).RecentWorkspacesEmpty() }
+
+// RecentWorkspacesEmpty says "No recent workspaces yet"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesEmpty() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesEmpty", nil)
+}
+
+// RecentWorkspacesNoMatch says "No matching workspaces"
+// in the language the app shows.
+func RecentWorkspacesNoMatch() string { return In(i18n.Locale()).RecentWorkspacesNoMatch() }
+
+// RecentWorkspacesNoMatch says "No matching workspaces"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesNoMatch() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesNoMatch", nil)
+}
+
+// RecentWorkspacesHint says "↑/↓ to choose · Enter to open · Esc to close"
+// in the language the app shows.
+func RecentWorkspacesHint() string { return In(i18n.Locale()).RecentWorkspacesHint() }
+
+// RecentWorkspacesHint says "↑/↓ to choose · Enter to open · Esc to close"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesHint() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesHint", nil)
+}
+
+// RecentWorkspacesRemove says "Remove from recent"
+// in the language the app shows.
+func RecentWorkspacesRemove() string { return In(i18n.Locale()).RecentWorkspacesRemove() }
+
+// RecentWorkspacesRemove says "Remove from recent"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesRemove() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesRemove", nil)
+}
+
+// RecentWorkspacesClear says "Clear History"
+// in the language the app shows.
+func RecentWorkspacesClear() string { return In(i18n.Locale()).RecentWorkspacesClear() }
+
+// RecentWorkspacesClear says "Clear History"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesClear() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesClear", nil)
+}
+
+// RecentWorkspacesMissing says "Workspace folder no longer exists"
+// in the language the app shows.
+func RecentWorkspacesMissing() string { return In(i18n.Locale()).RecentWorkspacesMissing() }
+
+// RecentWorkspacesMissing says "Workspace folder no longer exists"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesMissing() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesMissing", nil)
+}
+
+// OpenRecentFiles says "Open Recent File"
+// in the language the app shows.
+func OpenRecentFiles() string { return In(i18n.Locale()).OpenRecentFiles() }
+
+// OpenRecentFiles says "Open Recent File"
+// in the language of msgs.
+func (msgs Messages) OpenRecentFiles() string {
+	return Catalog.Format(msgs.locale, "openRecentFiles", nil)
+}
+
+// RecentFilesEmpty says "No Recent Files"
+// in the language the app shows.
+func RecentFilesEmpty() string { return In(i18n.Locale()).RecentFilesEmpty() }
+
+// RecentFilesEmpty says "No Recent Files"
+// in the language of msgs.
+func (msgs Messages) RecentFilesEmpty() string {
+	return Catalog.Format(msgs.locale, "recentFilesEmpty", nil)
+}
+
+// RecentFileMissing says "File no longer exists"
+// in the language the app shows.
+func RecentFileMissing() string { return In(i18n.Locale()).RecentFileMissing() }
+
+// RecentFileMissing says "File no longer exists"
+// in the language of msgs.
+func (msgs Messages) RecentFileMissing() string {
+	return Catalog.Format(msgs.locale, "recentFileMissing", nil)
+}
+
+// RecentWorkspacesCount says "{count, plural, one {# workspace} other {# workspaces}}"
+// in the language the app shows.
+func RecentWorkspacesCount(count int) string { return In(i18n.Locale()).RecentWorkspacesCount(count) }
+
+// RecentWorkspacesCount says "{count, plural, one {# workspace} other {# workspaces}}"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesCount(count int) string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesCount", map[string]any{"count": count})
 }

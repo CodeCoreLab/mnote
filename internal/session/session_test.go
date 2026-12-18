@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/CodeCoreLab/mnote/internal/settings"
 )
 
 func TestLoadMissingUsesDefaults(t *testing.T) {
@@ -26,7 +28,7 @@ func TestRoundTrip(t *testing.T) {
 		SplitWidth:    720,
 		SplitHeight:   420,
 		ActivePane:    1,
-		Left:          PaneState{Tabs: []TabState{{Path: "/a.md", ScrollY: 12}, {Path: "/b.json"}}, Active: 1},
+		Left:          PaneState{Tabs: []TabState{{Path: "/a.md", ScrollY: 12, Pinned: true}, {Path: "/b.json"}}, Active: 1},
 		Right:         PaneState{Tabs: []TabState{{Path: "/c.css", ScrollY: 4}}, Active: 0},
 		SidebarOpen:   true,
 		SidebarWidth:  260,
@@ -61,6 +63,34 @@ func TestLoadLegacySessionIsHorizontal(t *testing.T) {
 	}
 	if got.SplitHeight != 500 {
 		t.Fatalf("split height %v, want the default 500", got.SplitHeight)
+	}
+}
+
+func TestSidebarWidthClampsToItsRange(t *testing.T) {
+	dir := t.TempDir()
+	in := Default()
+	in.SidebarWidth = 100
+	if err := Save(dir, in); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SidebarWidth != settings.MinSidebarWidth {
+		t.Fatalf("sidebar width %v, want %v", got.SidebarWidth, settings.MinSidebarWidth)
+	}
+
+	in.SidebarWidth = 500
+	if err := Save(dir, in); err != nil {
+		t.Fatal(err)
+	}
+	got, err = Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SidebarWidth != settings.MaxSidebarWidth {
+		t.Fatalf("sidebar width %v, want %v", got.SidebarWidth, settings.MaxSidebarWidth)
 	}
 }
 

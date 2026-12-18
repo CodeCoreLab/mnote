@@ -9,27 +9,41 @@ import (
 
 func TestDefaultThemesKeepTheirColors(t *testing.T) {
 	light, dark := Default(false), Default(true)
-	if light.UI.Background != ui.Hex("#FFFFFF") || light.UI.Accent != ui.Hex("#4F46E5") {
+	if light.UI.Background != ui.Hex("#FCFCFD") || light.UI.Accent != ui.Hex("#3D5BC7") {
 		t.Error("default light palette changed")
 	}
-	if light.Chrome.Sidebar != ui.Hex("#F3F4F6") ||
-		light.Chrome.TabBar != ui.Hex("#F7F8FA") ||
-		light.Chrome.ActiveTab != ui.Hex("#FFFFFF") {
+	if light.Chrome.Sidebar != ui.Hex("#EEF1F6") ||
+		light.Chrome.TabBar != ui.Hex("#F4F6F9") ||
+		light.Chrome.ActiveTab != ui.Hex("#FCFCFD") {
 		t.Error("default light chrome changed")
 	}
-	if dark.UI.Background != ui.Hex("#0F1115") || dark.UI.Accent != ui.Hex("#7C8CFF") {
+	if dark.UI.Background != ui.Hex("#161A22") || dark.UI.Accent != ui.Hex("#6E82EB") {
 		t.Error("default dark palette changed")
 	}
-	if dark.Chrome.Sidebar != ui.Hex("#12161F") ||
-		dark.Chrome.TabBar != ui.Hex("#151922") ||
-		dark.Chrome.ActiveTab != ui.Hex("#1B202B") {
+	if dark.Chrome.Sidebar != ui.Hex("#12161D") ||
+		dark.Chrome.TabBar != ui.Hex("#141820") ||
+		dark.Chrome.ActiveTab != ui.Hex("#161A22") {
 		t.Error("default dark chrome changed")
 	}
-	if got := light.Code.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#7C3AED") {
-		t.Errorf("light keyword %v, want #7C3AED", got)
+	if got := light.Code.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#6A44B5") {
+		t.Errorf("light keyword %v, want #6A44B5", got)
 	}
-	if got := dark.Code.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#C4A7FF") {
-		t.Errorf("dark keyword %v, want #C4A7FF", got)
+	if got := dark.Code.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#B499ED") {
+		t.Errorf("dark keyword %v, want #B499ED", got)
+	}
+	for name, d := range map[string]*Definition{"light": light, "dark": dark} {
+		for k := editor.TokenText; k <= editor.TokenInvalid; k++ {
+			if d.Code.Tokens[k].Color == (ui.Color{}) {
+				t.Errorf("default %s leaves token %d uncolored", name, k)
+			}
+		}
+		if d.Code.Whitespace.A >= 200 || d.Code.IndentGuide.A >= 200 ||
+			d.Code.ActiveIndentGuide.A >= 200 || d.Code.MatchingBracket.A >= 200 {
+			t.Errorf("default %s editor guides/whitespace should stay translucent", name)
+		}
+		if d.Code.InactiveSelection == d.Code.Selection {
+			t.Errorf("default %s inactive selection does not dim", name)
+		}
 	}
 }
 
@@ -89,6 +103,12 @@ func TestNamedThemesAreComplete(t *testing.T) {
 
 func TestThemeContrast(t *testing.T) {
 	themes := append([]*Definition{Default(false), Default(true)}, Named()...)
+	syntaxTokens := []editor.TokenKind{
+		editor.TokenKeyword, editor.TokenType, editor.TokenFunction,
+		editor.TokenProperty, editor.TokenConstant, editor.TokenNumber,
+		editor.TokenString, editor.TokenEscape, editor.TokenRegexp,
+		editor.TokenOperator, editor.TokenTag, editor.TokenAttribute,
+	}
 	for _, d := range themes {
 		if c := contrast(d.UI.Text, d.UI.Background); c < 4.5 {
 			t.Errorf("theme %q text contrast %.2f, want at least 4.5", d.ID, c)
@@ -99,6 +119,49 @@ func TestThemeContrast(t *testing.T) {
 		if c := contrast(d.UI.AccentText, d.UI.Accent); c < 4.5 {
 			t.Errorf("theme %q accent text contrast %.2f, want at least 4.5", d.ID, c)
 		}
+		if d.UI.AccentText == ui.RGB(0, 0, 0) {
+			t.Errorf("theme %q uses pure black text on its accent", d.ID)
+		}
+		invFill, invText := Inverse(d.UI)
+		if c := contrast(invText, invFill); c < 4.5 {
+			t.Errorf("theme %q inverse tooltip contrast %.2f, want at least 4.5", d.ID, c)
+		}
+		for _, k := range syntaxTokens {
+			if c := contrast(d.Code.Tokens[k].Color, d.Code.Background); c < 3.8 {
+				t.Errorf("theme %q token %d contrast %.2f, want at least 3.8", d.ID, k, c)
+			}
+		}
+		if c := contrast(d.Code.Tokens[editor.TokenComment].Color, d.Code.Background); c < 2.6 {
+			t.Errorf("theme %q comment contrast %.2f, want at least 2.6", d.ID, c)
+		}
+		curMatchBg := d.Code.Background.Mix(ui.RGB(d.Code.CurrentMatch.R, d.Code.CurrentMatch.G, d.Code.CurrentMatch.B), float32(d.Code.CurrentMatch.A)/255)
+		if c := contrast(d.Code.Text, curMatchBg); c < 3.8 {
+			t.Errorf("theme %q text over current match contrast %.2f, want at least 3.8", d.ID, c)
+		}
+		if d.Code.Whitespace.A >= 200 || d.Code.IndentGuide.A >= 200 ||
+			d.Code.ActiveIndentGuide.A >= 200 || d.Code.MatchingBracket.A >= 200 {
+			t.Errorf("theme %q editor guides/whitespace should stay translucent", d.ID)
+		}
+		if d.Code.InactiveSelection == d.Code.Selection {
+			t.Errorf("theme %q inactive selection does not dim", d.ID)
+		}
+		if d.Chrome.Sidebar == d.Chrome.TabBar || d.Chrome.TabBar == d.Chrome.ActiveTab {
+			t.Errorf("theme %q flattens sidebar/tabbar/activeTab chrome (%v, %v, %v)",
+				d.ID, d.Chrome.Sidebar, d.Chrome.TabBar, d.Chrome.ActiveTab)
+		}
+	}
+	monokai, ok := Lookup("monokai")
+	if !ok {
+		t.Fatal("monokai theme missing")
+	}
+	if monokai.Code.Tokens[editor.TokenKeyword].Bold {
+		t.Error("monokai keywords should not be bold")
+	}
+	if !monokai.Code.Tokens[editor.TokenType].Italic {
+		t.Error("monokai types should be italic")
+	}
+	if monokai.Code.Tokens[editor.TokenPunctuation].Color == monokai.Code.Tokens[editor.TokenOperator].Color {
+		t.Error("monokai punctuation should stay neutral rather than pink")
 	}
 }
 
@@ -120,11 +183,11 @@ func TestFor(t *testing.T) {
 	if ct.Background != light.Background || ct.Text != light.Text {
 		t.Fatal("editor theme does not follow the UI theme")
 	}
-	if got := ct.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#7C3AED") {
-		t.Fatalf("keyword color %v, want #7C3AED", got)
+	if got := ct.Tokens[editor.TokenKeyword].Color; got != ui.Hex("#6A44B5") {
+		t.Fatalf("keyword color %v, want #6A44B5", got)
 	}
-	if got := ct.Tokens[editor.TokenString].Color; got != ui.Hex("#047857") {
-		t.Fatalf("string color %v, want #047857", got)
+	if got := ct.Tokens[editor.TokenString].Color; got != ui.Hex("#197250") {
+		t.Fatalf("string color %v, want #197250", got)
 	}
 }
 
@@ -149,15 +212,18 @@ func TestScrollbarsAreThin(t *testing.T) {
 func TestInverseColors(t *testing.T) {
 	for name, th := range map[string]*ui.Theme{"light": Light(), "dark": Dark()} {
 		fill, text := Inverse(th)
-		if fill != th.Text || text != th.Background {
-			t.Errorf("%s tip is %v on %v, want the text on the background", name, text, fill)
+		if fill != th.Inverse || text != th.InverseText {
+			t.Errorf("%s tip is %v on %v, want the theme's inverse colors", name, text, fill)
+		}
+		if c := contrast(text, fill); c < 4.5 {
+			t.Errorf("%s tip contrast %.2f, want at least 4.5", name, c)
 		}
 	}
 	th := *Light()
-	th.Inverse = ui.Hex("#3A3A40")
-	th.InverseText = ui.Hex("#F2F2F7")
-	if fill, text := Inverse(&th); fill != th.Inverse || text != th.InverseText {
-		t.Errorf("tip %v on %v, want the theme's inverse colors", text, fill)
+	th.Inverse = ui.Transparent
+	th.InverseText = ui.Transparent
+	if fill, text := Inverse(&th); fill != th.Text || text != th.Background {
+		t.Errorf("fallback tip %v on %v, want the text on the background", text, fill)
 	}
 }
 

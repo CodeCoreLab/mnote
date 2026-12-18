@@ -662,12 +662,12 @@ func BenchmarkMemSearch20DocsUnicode(b *testing.B) {
 
 func BenchmarkMemThemeAndTreeDepth(b *testing.B) {
 	a := New(settings.Default(), b.TempDir())
-	a.tree = files.New("/Users/xiaoz/MyProject/mnote", false)
+	a.tree = files.New("/Users/user/MyProject/mnote", false)
 	t := a.themeDefinition().UI
 	paths := []string{
-		"/Users/xiaoz/MyProject/mnote/main.go",
-		"/Users/xiaoz/MyProject/mnote/internal/app/view.go",
-		"/Users/xiaoz/MyProject/mnote/internal/encoding/encoding.go",
+		"/Users/user/MyProject/mnote/main.go",
+		"/Users/user/MyProject/mnote/internal/app/view.go",
+		"/Users/user/MyProject/mnote/internal/encoding/encoding.go",
 	}
 
 	b.ResetTimer()

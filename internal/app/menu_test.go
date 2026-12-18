@@ -2,7 +2,7 @@ package app
 
 import (
 	"runtime"
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -22,34 +22,25 @@ func TestThemedMenusOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	menu := tt.Menu()
-	if len(menu) == 0 {
-		t.Fatal("the tools menu did not open")
+	// The toolbar menu is the window-level comparison, a rule, then the
+	// text tools. The exact list pins their order (JSON first, since it
+	// alone works with nothing selected) and keeps case conversion out,
+	// which the editor's own Transform submenu covers.
+	want := []string{
+		locales.CompareText(), "-",
+		locales.JsonGroup(), locales.Base64Group(), locales.Md5Group(), locales.LineNumberGroup(),
 	}
-	for _, label := range []string{locales.Base64Group(), locales.Md5Group(), locales.JsonGroup()} {
-		found := false
-		for _, item := range menu {
-			if item == label {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("tools menu %q has no %q group", menu, label)
-		}
+	if !slices.Equal(menu, want) {
+		t.Fatalf("tools menu is %q, want %q", menu, want)
 	}
-	for _, item := range menu {
-		if item == locales.CaseMenu() {
-			t.Fatalf("tools menu still has %q: the editor's Transform covers case", locales.CaseMenu())
-		}
-	}
-	if r, ok := tt.Find(locales.Base64Group()); ok {
+	if r, ok := tt.Find(locales.JsonGroup()); ok {
 		tt.Move(r.X+r.W/2, r.Y+r.H/2)
 		tt.Frame()
 		if got := tt.Cursor(); got != ui.CursorPointer {
 			t.Fatalf("cursor over a menu item %v, want the pointing hand", got)
 		}
 	} else {
-		t.Fatalf("tools menu has no %q item", locales.Base64Group())
+		t.Fatalf("tools menu has no %q item", locales.JsonGroup())
 	}
 	tt.Key(0, ui.KeyEscape)
 
@@ -135,6 +126,10 @@ func findMenuItem(items []*mygo.MenuItem, label string) *mygo.MenuItem {
 	return nil
 }
 
+var updateLabels = []string{
+	"检查更新", "检查更新…",
+	"Check for Updates", "Check for Updates…",
+}
 // The update item is gone: this app does not check for updates, in the menu
 // or on the toolbar. Both tests assert the absence by the label text, since
 // the locale key is gone too — a later edit that brings either back would
@@ -160,15 +155,17 @@ func TestNoCheckForUpdatesMenuEntry(t *testing.T) {
 	walk(a.menuItems())
 }
 
-// The toolbar has no update button either.
-func TestNoToolbarCheckForUpdatesButton(t *testing.T) {
+// The toolbar opens the same check as the menu.
+func TestToolbarCheckForUpdatesButton(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
+	calls := 0
+	a.checkUpdates = func() { calls++ }
 	tt := ui.NewTester(a.View, 1200, 800)
-	frame := strings.Join(tt.Texts(), "\n")
-	for _, bad := range updateLabels {
-		if strings.Contains(frame, bad) {
-			t.Fatalf("the toolbar still shows %q", bad)
-		}
+	if err := tt.Click(locales.CheckForUpdates()); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("the toolbar button checked %d times, want 1", calls)
 	}
 }
 

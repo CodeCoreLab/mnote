@@ -76,6 +76,82 @@ func TestSidebarTabs(t *testing.T) {
 	}
 }
 
+func TestSidebarTabsCollapseToIconsWhenNarrow(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	a.Settings.SidebarOpen = true
+	a.addDocument(docAt("/tmp/a.txt", "a"))
+
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+	textTab, ok := tt.Find(locales.OpenFiles())
+	if !ok {
+		t.Fatalf("no open files tab; texts %q", tt.Texts())
+	}
+	if textTab.W < 50 {
+		t.Fatalf("tab is %v wide at the default width, want its text label", textTab.W)
+	}
+
+	a.Settings.SidebarWidth = settings.MinSidebarWidth
+	tt.Frame()
+	iconTab, ok := tt.Find(locales.OpenFiles())
+	if !ok {
+		t.Fatalf("no open files tab when narrow; texts %q", tt.Texts())
+	}
+	if iconTab.W > 40 {
+		t.Fatalf("tab is %v wide when narrow, want its icon", iconTab.W)
+	}
+
+	for _, label := range []string{locales.OpenFiles(), locales.Workspace(), locales.Home()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %q when narrow: %v", label, err)
+		}
+		tt.Frame()
+	}
+	if a.sidebarTab != sidebarHome {
+		t.Fatalf("sidebar tab %d after the icons, want home", a.sidebarTab)
+	}
+	if err := tt.Click(locales.SidebarMenu()); err != nil {
+		t.Fatalf("click the sidebar menu when narrow: %v", err)
+	}
+	tt.Frame()
+	if len(tt.Menu()) == 0 {
+		t.Fatal("the sidebar menu did not open when narrow")
+	}
+	tt.CloseMenu()
+}
+
+func TestSidebarWidthDragStopsAtItsLimits(t *testing.T) {
+	ttFor := func(t *testing.T) (*App, *ui.Tester) {
+		t.Helper()
+		a := New(settings.Default(), t.TempDir())
+		a.Settings.SidebarOpen = true
+		tt := ui.NewTester(a.View, 900, 600)
+		tt.Frame()
+		return a, tt
+	}
+
+	a, tt := ttFor(t)
+	y := float32(toolbarHeight) + 100
+	x := a.Settings.SidebarWidth
+	tt.Press(x, y)
+	tt.Move(20, y)
+	tt.Release(20, y)
+	tt.Frame()
+	if a.Settings.SidebarWidth != settings.MinSidebarWidth {
+		t.Fatalf("sidebar width %v after dragging left, want %v", a.Settings.SidebarWidth, settings.MinSidebarWidth)
+	}
+
+	a, tt = ttFor(t)
+	x = a.Settings.SidebarWidth
+	tt.Press(x, y)
+	tt.Move(880, y)
+	tt.Release(880, y)
+	tt.Frame()
+	if a.Settings.SidebarWidth != settings.MaxSidebarWidth {
+		t.Fatalf("sidebar width %v after dragging right, want %v", a.Settings.SidebarWidth, settings.MaxSidebarWidth)
+	}
+}
+
 func TestSidebarEmptyOpenFiles(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.Settings.SidebarOpen = true
@@ -289,6 +365,42 @@ func TestSidebarTipSitsBesideTheRow(t *testing.T) {
 	}
 }
 
+// TestSidebarTabTipSitsBelow hovers the workspace tab: the path tip shows
+// under the tab, left edges aligned, so it covers neither the toolbar
+// above nor the tabs beside it.
+func TestSidebarTabTipSitsBelow(t *testing.T) {
+	dir := t.TempDir()
+	a := New(settings.Default(), t.TempDir())
+	a.setWorkspace(dir)
+	a.Settings.SidebarOpen = true
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+
+	tab, ok := tt.Find(locales.Workspace())
+	if !ok {
+		t.Fatalf("no workspace tab; texts %q", tt.Texts())
+	}
+	tt.Move(tab.X+tab.W/2, tab.Y+tab.H/2)
+	tt.Advance(700 * time.Millisecond)
+	tt.Frame()
+
+	tip, ok := tt.Find(dir)
+	if !ok {
+		t.Fatalf("hovering the tab showed no path tip; texts %q", tt.Texts())
+	}
+	if tip.Y < tab.Y+tab.H {
+		t.Fatalf("tip y=%v is not under the tab (tab ends at %v)", tip.Y, tab.Y+tab.H)
+	}
+	if tip.Y < toolbarHeight {
+		t.Fatalf("tip y=%v is over the toolbar", tip.Y)
+	}
+	// Find returns the tip's text, inset by the tip's own padding; a tip
+	// centered on the tab would start far to the left of it.
+	if tip.X < tab.X || tip.X > tab.X+24 {
+		t.Fatalf("tip text x=%v is not left aligned with the tab at x=%v", tip.X, tab.X)
+	}
+}
+
 // TestOpenFilesShowNamesOnly opens two files of the same name from
 // different folders: the list shows just the name for each, and the tip on
 // each row tells them apart by path.
@@ -358,7 +470,7 @@ func TestSidebarMenuByTab(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseWorkspace(), locales.CloseSidebar()}
+	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenWorkspace(), locales.OpenRecentWorkspacesEllipsis(), locales.CloseWorkspace(), locales.CloseSidebar()}
 	if menu := tt.Menu(); !slices.Equal(menu, want) {
 		t.Fatalf("workspace menu %q, want %q", menu, want)
 	}
@@ -410,16 +522,196 @@ func TestCloseWorkspaceMenu(t *testing.T) {
 		t.Fatalf("the open files tab does not list the tab; texts %q", tt.Texts())
 	}
 
-	// Without a workspace the menu offers nothing tree-specific but the
-	// hidden files switch.
+	// Without a workspace, the menu drops open/close workspace but keeps
+	// recent workspaces since one was just opened.
 	a.sidebarTab = sidebarWorkspace
 	tt.Frame()
 	if err := tt.Click(locales.SidebarMenu()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseSidebar()}
+	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenRecentWorkspacesEllipsis(), locales.CloseSidebar()}
 	if menu := tt.Menu(); !slices.Equal(menu, want) {
 		t.Fatalf("menu without a workspace %q, want %q", menu, want)
+	}
+	tt.CloseMenu()
+
+	// With no workspace and no recent history, the menu has no workspace actions.
+	a.clearRecentWorkspaces()
+	tt.Frame()
+	if err := tt.Click(locales.SidebarMenu()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	want = []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseSidebar()}
+	if menu := tt.Menu(); !slices.Equal(menu, want) {
+		t.Fatalf("menu without workspace or history %q, want %q", menu, want)
+	}
+}
+
+func TestWorkspaceRefreshesOnFocus(t *testing.T) {
+	dir := t.TempDir()
+	sub := filepath.Join(dir, "sub")
+	closed := filepath.Join(dir, "closed")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(closed, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	treeFile(t, dir, "a.txt")
+	treeFile(t, sub, "inside.txt")
+	treeFile(t, closed, "old.txt")
+
+	a := New(settings.Default(), t.TempDir())
+	a.setWorkspace(dir)
+	a.treeState.Open.Add(sub)
+
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+	if !tt.HasText("a.txt") || !tt.HasText("inside.txt") {
+		t.Fatalf("initial workspace tree missing entries; texts %q", tt.Texts())
+	}
+
+	// No external change keeps treeGeneration untouched.
+	genBefore := a.treeGeneration
+	a.refreshSidebarOnFocus()
+	if a.treeGeneration != genBefore {
+		t.Fatalf("treeGeneration changed from %d to %d with no disk change", genBefore, a.treeGeneration)
+	}
+
+	// External additions at root, open subdir, and collapsed subdir.
+	treeFile(t, dir, "external.txt")
+	treeFile(t, sub, "added.txt")
+	treeFile(t, closed, "fresh.txt")
+	a.refreshSidebarOnFocus()
+	if a.treeGeneration == genBefore {
+		t.Fatal("treeGeneration did not advance after external additions")
+	}
+	tt.Frame()
+	if !tt.HasText("external.txt") || !tt.HasText("added.txt") {
+		t.Fatalf("workspace did not show external additions; texts %q", tt.Texts())
+	}
+	if !a.treeState.Open.Has(sub) {
+		t.Fatal("open folder collapsed unexpectedly after focus refresh")
+	}
+
+	// Expanding the previously collapsed folder reads fresh disk entries.
+	a.treeState.Open.Add(closed)
+	tt.Frame()
+	if !tt.HasText("fresh.txt") {
+		t.Fatalf("expanding collapsed folder did not show fresh.txt; texts %q", tt.Texts())
+	}
+
+	// Externally deleting an open folder removes it from the tree and Open set.
+	if err := os.RemoveAll(sub); err != nil {
+		t.Fatal(err)
+	}
+	a.refreshSidebarOnFocus()
+	tt.Frame()
+	if a.treeState.Open.Has(sub) {
+		t.Fatal("deleted folder stayed in treeState.Open")
+	}
+	if tt.HasText("inside.txt") {
+		t.Fatalf("deleted folder children still shown; texts %q", tt.Texts())
+	}
+}
+
+func TestWorkspaceRefreshesOnTabSwitchAndSidebarOpen(t *testing.T) {
+	dir := t.TempDir()
+	treeFile(t, dir, "a.txt")
+
+	a := New(settings.Default(), t.TempDir())
+	a.setWorkspace(dir)
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+
+	// Switch to Open Files, add a file externally, and switch back to Workspace.
+	if err := tt.Click(locales.OpenFiles()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	treeFile(t, dir, "from-tab.txt")
+	if err := tt.Click(locales.Workspace()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("from-tab.txt") {
+		t.Fatalf("switching back to workspace did not show from-tab.txt; texts %q", tt.Texts())
+	}
+
+	// Close sidebar, add a file externally, and reopen sidebar.
+	a.toggleSidebar()
+	tt.Frame()
+	treeFile(t, dir, "from-reopen.txt")
+	a.toggleSidebar()
+	tt.Frame()
+	if !tt.HasText("from-reopen.txt") {
+		t.Fatalf("reopening sidebar did not show from-reopen.txt; texts %q", tt.Texts())
+	}
+}
+
+func TestWorkspaceFocusRefreshKeepsSelectedItem(t *testing.T) {
+	dir := t.TempDir()
+	bPath := treeFile(t, dir, "b.txt")
+
+	a := New(settings.Default(), t.TempDir())
+	a.setWorkspace(dir)
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+
+	if err := tt.Click("b.txt"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.treeSelected < 0 || a.treeState.Item(a.treeSelected) != bPath {
+		t.Fatalf("selected row %d, want %q", a.treeSelected, bPath)
+	}
+
+	// Insert a.txt above b.txt externally and refresh on focus.
+	treeFile(t, dir, "a.txt")
+	a.refreshSidebarOnFocus()
+	tt.Frame()
+	if !tt.HasText("a.txt") {
+		t.Fatalf("a.txt not shown after focus refresh; texts %q", tt.Texts())
+	}
+	if a.treeSelected < 0 || a.treeState.Item(a.treeSelected) != bPath {
+		t.Fatalf("selection drifted to row %d (%q), want %q", a.treeSelected, a.treeState.Item(a.treeSelected), bPath)
+	}
+}
+
+func TestHomeTabRefreshesOnFocusOnlyWhenShown(t *testing.T) {
+	home := t.TempDir()
+	ws := t.TempDir()
+	treeFile(t, home, "h1.txt")
+	treeFile(t, ws, "w1.txt")
+
+	a := New(settings.Default(), t.TempDir())
+	a.setHomeRoot(home)
+	a.setWorkspace(ws) // sidebar is now on Workspace tab
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+
+	// Populate Home tree once, then switch back to Workspace.
+	a.sidebarTab = sidebarHome
+	tt.Frame()
+	a.sidebarTab = sidebarWorkspace
+	tt.Frame()
+
+	treeFile(t, home, "h2.txt")
+	dirGen := a.dirGeneration
+	a.refreshSidebarOnFocus()
+	if a.dirGeneration != dirGen {
+		t.Fatalf("Home tree refreshed while Workspace tab was active (gen %d -> %d)", dirGen, a.dirGeneration)
+	}
+
+	// When Home tab is active on screen, focus refresh updates it.
+	a.sidebarTab = sidebarHome
+	tt.Frame()
+	treeFile(t, home, "h3.txt")
+	a.refreshSidebarOnFocus()
+	tt.Frame()
+	if !tt.HasText("h3.txt") {
+		t.Fatalf("Home tab did not show h3.txt on focus refresh; texts %q", tt.Texts())
 	}
 }

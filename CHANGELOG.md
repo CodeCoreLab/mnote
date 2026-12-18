@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.2.0
+
+同步上游 ZPad 0.7.1 → 0.9.1（44 commits，106 文件 +16,536 行），本机基于
+zpad 0.9.1 重放 Mnote 全部自有改动（品牌、托盘、启动项、About 收敛、移除
+检查更新）。
+
+### 新增（上游同步）
+
+- 支持固定标签（pin），固定后移至左侧固定区并防止误关闭
+- 支持打开最近工作区 / 最近文件
+- Markdown 预览改为左右分栏预览，预览支持文档大纲（TOC）
+- Markdown 编辑时回车自动续写列表；编辑器设置「缩进跟随文件」
+- 图片粘贴上传 ImgURL 图床；设置窗口支持打开配置目录
+- 侧栏「目录」可浏览主目录并打开文件；双击标签栏空白处新建文件
+- 编辑器字号 `⌘/Ctrl+=`、`⌘/Ctrl+-`、滚轮缩放；部分功能支持自定义快捷键
+- 状态栏自动换行开关（`Alt+Z`）
+- 大文件只读行数上限 50 万 → 100 万行，只读提示展示具体原因
+- 工作区支持文件变化监听
+- 升级：MyGo 框架 v0.10.0 → v0.11.1；Go 依赖 go.sum 同步
+- Linux：与 Windows 一致的自绘标题栏；图标过小修复
+- 修复：Markdown 预览 TOC 被重置
+
+### 保留（Mnote 自有）
+
+- 品牌全量 Mnote（`com.codecorelab.mnote`）；窗口标题 / About / 日志名
+  `mnote.log` / 环境变量 `MNOTE_LOG` / `MNOTE_DATA_DIR` / `MNOTE_STATS`
+- 托盘：最小化到托盘、启动时隐藏、暂停/恢复后台、关窗不退出（`closeToTray`）
+- 移除检查更新（上游 `updates` 块、签名密钥注入、update 清单产出全部不保留，
+  断言测试同步）
+- About 收敛：仅项目仓库链接，无作者页/博客/产品页；AGPL-3.0 全量传染声明
+  （NOTICE）
+
+### 验证
+
+- 模块路径全量 `github.com/CodeCoreLab/mnote`；`helloxz/zpad` 0 命中
+- 构建与测试走 GitHub Actions（release.yml 新增 Windows 编译冒烟步）
+
 ## 0.1.2
 
 许可证回正与署名补齐。

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"runtime"
@@ -10,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/CodeCoreLab/mnote/internal/app"
+	"github.com/CodeCoreLab/mnote/internal/datadir"
 	"github.com/CodeCoreLab/mnote/internal/settings"
 	"github.com/CodeCoreLab/mnote/locales"
 )
@@ -32,17 +34,39 @@ func main() {
 	// the directory its file is in, and the tray lives in internal/app.
 	app.SetTrayIcons(trayIconPNG, trayIconAlertPNG)
 
-	dir, err := mygo.App.Path(mygo.PathUserData)
-	if err != nil {
-		log.Fatal(err)
+	// A Windows copy that the installer did not put here keeps its data in
+	// mnote-data beside the executable, so that the folder travels with it;
+	// an installed copy, the other platforms and development builds keep
+	// the user data folder mygo gives.
+	dir, note := datadir.Resolve(mygo.IsDev())
+	if dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			note = fmt.Sprintf("data dir %s: %v; using the user data folder", dir, err)
+			dir = ""
+		} else {
+			// mygo keeps the window's state and the recent documents under
+			// PathUserData too, so the whole data folder moves with it.
+			mygo.App.SetPath(mygo.PathUserData, dir)
+		}
+	}
+	if dir == "" {
+		var err error
+		dir, err = mygo.App.Path(mygo.PathUserData)
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	// The log carries what mygo says of the renderer, which a Windows build
 	// without a console would lose, and what the app did with big files.
 	logPath := app.SetupLogging(dir)
+	if note != "" {
+		log.Print(note)
+	}
 
 	s, err := settings.Load(dir)
 	a := app.New(s, dir)
+	defer a.StopStats()
 	a.LogPath = logPath
 	a.SetAppIcon(appIconPNG)
 	app.SetVersion(mygo.App.Version())
@@ -66,6 +90,11 @@ func main() {
 	// frame.
 	app.SetThemeSource(s.Theme)
 
+	// Read before the window exists: whether the system started the app at
+	// login decides whether that window shows at all. MyGo panics when this
+	// is asked for before the app is ready, hence here.
+	app.PrepareStartup()
+
 	// Open files the system asks for, from Finder, Explorer or the command
 	// line.
 	mygo.App.OnOpenFile(a.HandleOpenFile)
@@ -75,10 +104,6 @@ func main() {
 	mygo.App.WhenReady(func() {
 		a.Prepare()
 		mygo.App.SetLocale(s.Language)
-		// Read before the window exists: whether the system started the app at
-		// login decides whether that window shows at all. MyGo panics when
-		// this is asked for before the app is ready, hence here.
-		app.PrepareStartup()
 		a.RestoreSession()
 		opts := mygo.WindowOptions{
 			Title:     "Mnote",
@@ -100,30 +125,39 @@ func main() {
 			// them in the 45 DIP toolbar of internal/app.
 			opts.TitleBarStyle = mygo.TitleBarHidden
 			opts.TrafficLightPosition = &mygo.Point{X: 20, Y: 14}
-		} else if runtime.GOOS == "windows" {
+		} else if app.DrawsOwnMenuBar(runtime.GOOS) {
 			// The window draws the application menu as its title bar, in a
 			// band the system's minimize, maximize and close buttons share.
 			opts.TitleBarStyle = mygo.TitleBarHidden
 			opts.TitleBarHeight = app.MenuBarHeight
 		}
 		win := mygo.NewWindow(opts)
-		a.Attach(win)
+		if runtime.GOOS == "linux" {
+			// GTK sets no window icon of its own, and mygo build's icon only
+			// reaches the desktop entry: without this, the window manager
+			// and the taskbar fall back to the generic application icon.
+			if err := win.SetIcon(appIconWindowPNG); err != nil {
+				log.Printf("window icon: %v", err)
+			}
+		}
 		// The tray and the close-to-tray behaviour need the window: the first
 		// puts an icon beside it, the second hides it when the user closes it.
 		a.SetupTrayAndClose()
 		// A login launch stays in the tray. WindowOptions has no Hidden field,
 		// so the window is created and then hidden: it exists, ready for the
-		// icon to bring back, without appearing over whatever the user is doing.
-		//
-		// Hide, not HideMainWindow: the latter writes the session, which would
-		// overwrite the scroll positions RestoreSession has just read.
+		// icon to bring back, without appearing over whatever the user is
+		// doing. Hide, not HideMainWindow: the latter writes the session,
+		// which would overwrite the scroll positions RestoreSession just read.
 		if app.StartHidden() {
 			win.Hide()
 			a.MarkHidden()
 		}
+		a.Attach(win)
 		a.OpenCommandLine(os.Args[1:])
+		a.StartStats()
 	})
 
+	defer app.CleanupPreviewCache()
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

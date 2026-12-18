@@ -12,6 +12,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/encoding"
+	"github.com/CodeCoreLab/mnote/internal/files"
+	"github.com/CodeCoreLab/mnote/internal/settings"
 	"github.com/CodeCoreLab/mnote/internal/theme"
 	"github.com/CodeCoreLab/mnote/internal/vim"
 	"github.com/CodeCoreLab/mnote/locales"
@@ -27,6 +29,9 @@ const (
 // View builds the window: toolbar, sidebar and content, status bar.
 func (a *App) View(c *ui.Context) {
 	a.frame = c
+	a.drainImageResults()
+	// Edits keep a preview tab: it is no longer the next click's to replace.
+	a.pinModifiedTabs()
 	if !a.viewLogged {
 		a.viewLogged = true
 		w, h := c.Size()
@@ -35,34 +40,41 @@ func (a *App) View(c *ui.Context) {
 	t := a.themeDefinition().UI
 	c.SetTheme(t)
 	c.SetMenuPresentation(ui.PopoverMenus)
-	if !a.showSettings && !a.aboutOpen && !a.renameOpen && !a.createOpen && !a.diffOpen {
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyF) && !c.ShortcutRepeated() {
-			a.openSearchPanel()
+	if a.shortcutsAllowed() {
+		a.handleAppShortcuts(c)
+		// Open Recent Workspace keeps its fixed file-menu shortcut.
+		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyO) && !c.ShortcutRepeated() {
+			a.openRecentWorkspaces()
 		}
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyV) && !c.ShortcutRepeated() {
-			a.ToggleMarkdownPreview()
-		}
+		// Open in Browser keeps its fixed key; it is not in the settings'
+		// customizable actions.
 		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyB) && !c.ShortcutRepeated() {
 			a.OpenActiveInBrowser()
 		}
-		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyS) && !c.ShortcutRepeated() {
-			a.openSnippets()
+		// The editor's font size: Cmd/Ctrl and the plus key, which most
+		// keyboards type as Shift and the equal key, then minus, and zero
+		// to go back to the default.
+		if c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual) {
+			if !c.ShortcutRepeated() {
+				a.ChangeFontSize(1)
+			}
 		}
-		// Escape leaves a Markdown preview wherever the focus is: the
-		// preview keeps a scroll state rather than a cursor, so there is
-		// nothing else for it to cancel. Dialogs, menus and toasts over
-		// the window take the key first, as overlays. A Vim editor takes
-		// Escape itself, as it leaves insert or visual mode.
+		if c.Shortcut(ui.Cmd, ui.KeyMinus) && !c.ShortcutRepeated() {
+			a.ChangeFontSize(-1)
+		}
+		if c.Shortcut(ui.Cmd, ui.Key0) && !c.ShortcutRepeated() {
+			a.ResetFontSize()
+		}
+		// Vim's Escape runs in the focused editor when no modal overlay is
+		// open. Side-by-side Markdown preview keeps the editor active, so
+		// Escape stays with the editor rather than closing the preview.
 		if !a.searchOpen && !a.vimCmdOpen && !a.snippetsOpen && !a.snippetEditOpen &&
-			!a.groupEditOpen && c.Shortcut(0, ui.KeyEscape) && !c.ShortcutRepeated() {
+			!a.groupEditOpen && !a.recentWorkspacesOpen && c.Shortcut(0, ui.KeyEscape) && !c.ShortcutRepeated() {
 			tab := a.activeTab()
-			switch {
-			case a.Settings.VimMode && tab != nil && tab.vim != nil && !tab.preview && tab.state.Focused():
+			if a.Settings.VimMode && tab != nil && tab.vim != nil && tab.state.Focused() {
 				tab.vim.Key(vim.KeyEscape, &vimHost{a: a, tab: tab})
 				a.applyVimState(tab)
 				a.update()
-			case tab != nil && tab.preview:
-				a.toggleTabPreview(tab)
 			}
 		}
 	}
@@ -73,25 +85,41 @@ func (a *App) View(c *ui.Context) {
 		}
 		a.toolbar(c, t)
 		if a.Settings.SidebarOpen {
+			before := settings.ClampSidebarWidth(a.Settings.SidebarWidth)
+			a.Settings.SidebarWidth = before
 			sp := ui.Split(c, &a.Settings.SidebarWidth,
 				func() { a.sidebar(c, t) },
 				func() { a.content(c, t) },
 			)
-			sp.Grow(1).FillWidth()
+			// The divider stops at the width's own limits, rather than
+			// asking for one it cannot show and being pulled back. The
+			// clamp stays: the value elsewhere is what the panes' room is
+			// measured from, and Split keeps, not writes back, a size it
+			// shows within the limits.
+			sp.Grow(1).FillWidth().SplitReset(settings.DefaultSidebarWidth).
+				SplitLimits(ui.SplitLimits{
+					FirstMin: settings.MinSidebarWidth,
+					FirstMax: settings.MaxSidebarWidth,
+				})
 			if sp.Changed() {
-				a.saveSettings()
+				a.Settings.SidebarWidth = settings.ClampSidebarWidth(a.Settings.SidebarWidth)
+				if a.Settings.SidebarWidth != before {
+					a.saveSettings()
+				}
 			}
 		} else {
 			a.content(c, t)
 		}
 		a.statusBar(c, t)
 		a.settingsModal(c, t)
-		if !a.showSettings {
+		a.imageModal(c, t)
+		if !a.showSettings && !a.imageOpen {
 			a.aboutModal(c, t)
 			if !a.aboutOpen {
 				a.renameModal(c, t)
 				a.createModal(c, t)
 				a.searchModal(c, t)
+				a.recentWorkspacesModal(c, t)
 				a.snippetsModal(c, t)
 				a.snippetEditModal(c, t)
 				a.groupEditModal(c, t)
@@ -114,8 +142,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 	// keeps its own padding.
 	bar := c.TitleBar()
 	tb := ui.Toolbar(c, func() {
-		a.iconButton(c, t, iconSidebar, locales.ToggleSidebar(), a.Settings.SidebarOpen, a.toggleSidebar).
-			KeyShortcuts(ui.Cmd, ui.KeyB)
+		a.ApplyKeyShortcut(a.iconButton(c, t, iconSidebar, locales.ToggleSidebar(), a.Settings.SidebarOpen, a.toggleSidebar), shortcutToggleSidebar)
 		a.iconButton(c, t, iconPlus, locales.NewFile(), false, a.NewFile).
 			KeyShortcuts(ui.Cmd, ui.KeyN)
 		a.iconButton(c, t, iconOpen, locales.OpenFile(), false, a.OpenFileDialog).
@@ -132,10 +159,10 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 		a.iconButton(c, t, iconSearch, locales.Find(), false, a.findActive).
 			KeyShortcuts(ui.Cmd, ui.KeyF)
 		a.toolButton(c, t)
-		a.iconButton(c, t, iconSnippets, locales.Snippets(), a.snippetsOpen, a.openSnippets).
-			KeyShortcuts(ui.Cmd|ui.Alt, ui.KeyS)
+		a.ApplyKeyShortcut(a.iconButton(c, t, iconSnippets, locales.Snippets(), a.snippetsOpen, a.openSnippets), shortcutSnippets)
 		a.iconButton(c, t, iconInfo, locales.AboutApp(), a.aboutOpen, a.openAbout)
 		ui.Spacer(c)
+		a.iconButton(c, t, iconUpdate, locales.CheckForUpdates(), false, a.checkUpdates)
 		a.splitButton(c, t)
 		a.iconButton(c, t, iconSettings, locales.Settings(), a.showSettings, a.openSettings).
 			KeyShortcuts(ui.Cmd, ui.KeyComma)
@@ -170,8 +197,8 @@ func (a *App) toolButton(c *ui.Context, t *ui.Theme) {
 // that chooses the direction or closes the split.
 func (a *App) splitButton(c *ui.Context, t *ui.Theme) {
 	b := ui.ButtonBase(c).Size(28, 28).Center().Radius(6).
-		Label(locales.SplitMenu()).Tooltip(locales.SplitMenu()).Cursor(ui.CursorPointer).
-		KeyShortcuts(ui.Cmd, ui.KeyBackslash)
+		Label(locales.SplitMenu()).Tooltip(locales.SplitMenu()).Cursor(ui.CursorPointer)
+	b = a.ApplyKeyShortcut(b, shortcutToggleSplit)
 	if a.split || b.Hovered() {
 		b.Background(t.SurfaceHover)
 	}
@@ -211,23 +238,70 @@ func (a *App) iconButton(c *ui.Context, t *ui.Theme, icon *ui.SVG, label string,
 }
 
 func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
+	iconOnly := !a.sidebarTabsFitText(c)
 	ui.Column(c).Fill().Background(theme.Sidebar(t)).Children(func() {
 		ui.Row(c).Height(38).Padding(0, 8).AlignItems(ui.Center).Gap(2).Children(func() {
-			a.sidebarTabButton(c, t, locales.OpenFiles(), sidebarFiles)
-			a.sidebarTabButton(c, t, locales.Workspace(), sidebarWorkspace)
+			a.sidebarTabButton(c, t, locales.OpenFiles(), sidebarFiles, iconOnly)
+			a.sidebarTabButton(c, t, locales.Workspace(), sidebarWorkspace, iconOnly)
+			a.sidebarTabButton(c, t, locales.Home(), sidebarHome, iconOnly)
 			ui.Spacer(c)
 			a.sidebarMenuButton(c, t)
 		})
 		switch a.sidebarTab {
 		case sidebarWorkspace:
-			a.workspacePanel(c, t)
+			a.treePanel(c, t, a.workspacePane())
+		case sidebarHome:
+			a.treePanel(c, t, a.homePane())
 		default:
 			a.openFilesPanel(c, t, theme.FileTree(t))
 		}
 	})
 }
 
-func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int) {
+// sidebarTabFontSize is the size of the sidebar's tab labels; the sidebar
+// keeps its own, smaller type scale than the editor's.
+const sidebarTabFontSize float32 = 12
+
+// sidebarTabsSlack is how much narrower the tab row may get than its
+// labels would take uncompressed: the row gives up its right padding and
+// shrinks the menu button before a label would be clipped. It applies to
+// widths below the default, where the labels may switch to icons.
+const sidebarTabsSlack float32 = 18
+
+// sidebarTabsFitText reports whether the three text tabs still fit beside
+// the menu button at the sidebar's width. The default width keeps its
+// labels on every platform's UI font, as it always has, even where that
+// font takes a few DIPs more than the row: the sidebar only switches to
+// icons for the narrower widths the user chooses. Below the default the
+// labels are measured rather than compared with a fixed width, so Chinese
+// and English, and the fonts of other platforms, switch at the width they
+// need.
+func (a *App) sidebarTabsFitText(c *ui.Context) bool {
+	if a.Settings.SidebarWidth >= settings.DefaultSidebarWidth {
+		return true
+	}
+	need := float32(16 + 8 + 26) // row padding, gaps, menu
+	for _, label := range []string{locales.OpenFiles(), locales.Workspace(), locales.Home()} {
+		w, _ := c.MeasureText(0, ui.Span{Text: label, Size: sidebarTabFontSize})
+		need += w + 16 // the tab's own padding
+	}
+	return a.Settings.SidebarWidth+sidebarTabsSlack >= need
+}
+
+// sidebarTabIcon is the tab's icon when the sidebar is too narrow for its
+// label.
+func sidebarTabIcon(tab int) *ui.SVG {
+	switch tab {
+	case sidebarWorkspace:
+		return iconFolder
+	case sidebarHome:
+		return iconHome
+	default:
+		return iconFile
+	}
+}
+
+func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int, iconOnly bool) {
 	active := a.sidebarTab == tab
 	b := ui.ButtonBase(c.Key(fmt.Sprintf("sidebar-tab-%d", tab))).Height(30).Padding(0, 8).
 		Center().Radius(0).Label(label).Cursor(ui.CursorPointer)
@@ -239,16 +313,41 @@ func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int
 		b.Background(t.SurfaceHover)
 	}
 	b.Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(text)
+		if iconOnly {
+			ui.Icon(c, sidebarTabIcon(tab)).FontSize(15).TextColor(text)
+			return
+		}
+		ui.Text(c, label).FontSize(sidebarTabFontSize).TextColor(text)
 	})
 	if active {
 		b.BorderWidth(0, 0, 2, 0).BorderColor(t.Accent)
 	}
-	if tab == sidebarWorkspace && a.root != "" {
-		b.Tooltip(a.root)
+	switch {
+	case iconOnly:
+		// Without the label on screen, the tip names the tab as well as
+		// showing the folder it stands for.
+		tip := label
+		if tab == sidebarWorkspace && a.root != "" {
+			tip += " · " + a.root
+		}
+		if tab == sidebarHome && a.dirRoot != "" {
+			tip += " · " + a.dirRoot
+		}
+		pathTooltipBelow(c, t, b, tip)
+	case tab == sidebarWorkspace:
+		pathTooltipBelow(c, t, b, a.root)
+	case tab == sidebarHome:
+		pathTooltipBelow(c, t, b, a.dirRoot)
 	}
 	if b.Clicked() && !active {
 		a.sidebarTab = tab
+		switch tab {
+		case sidebarWorkspace:
+			a.refreshTreeAsync(true)
+		case sidebarHome:
+			// Other programs change the home folder while the tab is away.
+			a.refreshTreeAsync(false)
+		}
 		a.update()
 	}
 }
@@ -264,8 +363,12 @@ func (a *App) sidebarMenuButton(c *ui.Context, t *ui.Theme) {
 		ui.Text(c, "⋯").FontSize(14).TextColor(t.TextMuted)
 	})
 	menu.Menu(func(m *ui.Menu) {
-		if a.sidebarTab == sidebarWorkspace {
-			if m.Item(locales.Refresh()).Disabled(a.tree == nil).Chosen() {
+		if a.sidebarTab == sidebarWorkspace || a.sidebarTab == sidebarHome {
+			tree := a.tree
+			if a.sidebarTab == sidebarHome {
+				tree = a.dirTree
+			}
+			if m.Item(locales.Refresh()).Disabled(tree == nil).Chosen() {
 				a.refreshTree()
 			}
 			if m.Item(locales.ShowHidden()).Checked(a.Settings.ShowHidden).Chosen() {
@@ -274,9 +377,21 @@ func (a *App) sidebarMenuButton(c *ui.Context, t *ui.Theme) {
 			m.Separator()
 			// The workspace has a close of its own: without it the only
 			// way back is another folder or closing the whole sidebar.
-			if a.root != "" {
-				if m.Item(locales.CloseWorkspace()).Chosen() {
-					a.closeWorkspace()
+			if a.sidebarTab == sidebarWorkspace {
+				if a.root != "" {
+					if m.Item(locales.OpenWorkspace()).Chosen() {
+						a.OpenWorkspaceDialog()
+					}
+					if m.Item(locales.OpenRecentWorkspacesEllipsis()).Chosen() {
+						a.openRecentWorkspaces()
+					}
+					if m.Item(locales.CloseWorkspace()).Chosen() {
+						a.closeWorkspace()
+					}
+				} else if a.hasRecentWorkspaces() {
+					if m.Item(locales.OpenRecentWorkspacesEllipsis()).Chosen() {
+						a.openRecentWorkspaces()
+					}
 				}
 			}
 		}
@@ -333,10 +448,10 @@ func (a *App) openFileRow(c *ui.Context, t, tree *ui.Theme, doc *Document, activ
 		} else {
 			ui.Box(c).Size(6, 6).Shrink(0)
 		}
-		ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted)
+		ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 		// The name has the row to itself; the path tip tells files of
 		// the same name apart.
-		ui.Text(c, doc.Name()).FontSize(12).SingleLine().TruncateMiddle()
+		ui.Text(c, doc.Name()).FontSize(12).SingleLine().MinWidth(0).TruncateMiddle()
 	})
 	pathTooltip(c, t, row, a.documentTooltip(doc))
 	if row.Clicked() {
@@ -346,6 +461,9 @@ func (a *App) openFileRow(c *ui.Context, t, tree *ui.Theme, doc *Document, activ
 		row.PopoverMenu(func(m *ui.Menu) {
 			if m.Item(locales.OpenInOtherPane()).Chosen() {
 				a.openInOtherPane(doc.Path)
+			}
+			if m.Item(locales.RevealInFileManager()).Chosen() {
+				a.revealDocumentPath(doc.Path)
 			}
 			if m.Item(locales.Rename()).Chosen() {
 				a.beginRename(doc.Path)
@@ -365,18 +483,44 @@ func (a *App) documentTooltip(doc *Document) string {
 	return doc.Path
 }
 
+// tabTooltip tells a tab's path, and that a preview tab gives way to the
+// next single click.
+func (a *App) tabTooltip(tab *Tab) string {
+	tip := a.documentTooltip(tab.doc)
+	if tab.temporary {
+		tip += " · " + locales.PreviewTabHint()
+	}
+	return tip
+}
+
 // pathTooltip shows text beside anchor's right edge, aligned with it, so a
 // long path does not cover the sidebar list it belongs to. Element.Tooltip
 // always goes above its anchor, centered, so this places the tip itself and
 // repeats the look of the theme's tooltip, wider to hold a path.
 func pathTooltip(c *ui.Context, t *ui.Theme, anchor ui.Element, text string) {
+	pathTip(c, t, anchor, text, false)
+}
+
+// pathTooltipBelow shows text under anchor, left edges aligned, as the
+// sidebar's tabs need: above them is the toolbar, and beside them the
+// other tabs.
+func pathTooltipBelow(c *ui.Context, t *ui.Theme, anchor ui.Element, text string) {
+	pathTip(c, t, anchor, text, true)
+}
+
+// pathTip places a path's tip beside anchor's right edge or under it.
+func pathTip(c *ui.Context, t *ui.Theme, anchor ui.Element, text string, below bool) {
 	if text == "" {
 		return
 	}
 	fill, ink := theme.Inverse(t)
 	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		tip.AttachTo(anchor, ui.AnchorEnd, ui.AnchorStart).MarginStart(6).
-			MaxWidth(420).Padding(t.Space(1.25), t.Space(2)).
+		if below {
+			tip.AttachTo(anchor, ui.AnchorBottomLeft, ui.AnchorTopLeft).Margin(t.Space(0.75), 0, 0, 0)
+		} else {
+			tip.AttachTo(anchor, ui.AnchorEnd, ui.AnchorStart).MarginStart(6)
+		}
+		tip.MaxWidth(420).Padding(t.Space(1.25), t.Space(2)).
 			Radius(t.Space(1.25)).Background(fill).TextColor(ink).
 			FontSize(t.FontSize-1).
 			Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.2))
@@ -411,24 +555,71 @@ func tooltipBelow(c *ui.Context, t *ui.Theme, anchor ui.Element, text string) {
 	anchor.Description(text)
 }
 
-func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
-	if a.tree == nil {
+// treePane is one of the sidebar's trees and where its state lives. The
+// two trees differ in what their rows offer: the Home tab deletes single
+// files but never a whole folder.
+type treePane struct {
+	tree       *files.Tree
+	state      *ui.OutlineState[string]
+	selected   *int
+	generation *uint64
+	// deleteFiles and deleteFolders say which rows offer Delete.
+	deleteFiles   bool
+	deleteFolders bool
+	// home says the tree is the Home tab's, whose folder rows can open the
+	// workspace there.
+	home bool
+}
+
+func (a *App) workspacePane() treePane {
+	return treePane{
+		tree:          a.tree,
+		state:         &a.treeState,
+		selected:      &a.treeSelected,
+		generation:    &a.treeGeneration,
+		deleteFiles:   true,
+		deleteFolders: true,
+	}
+}
+
+func (a *App) homePane() treePane {
+	return treePane{
+		tree:        a.dirTree,
+		state:       &a.dirState,
+		selected:    &a.dirSelected,
+		generation:  &a.dirGeneration,
+		deleteFiles: true,
+		home:        true,
+	}
+}
+
+func (a *App) treePanel(c *ui.Context, t *ui.Theme, tp treePane) {
+	if tp.tree == nil || tp.tree.Root() == "" {
 		ui.Column(c).Grow(1).Center().Gap(8).Padding(16).Children(func() {
+			if tp.home {
+				ui.Text(c, locales.HomeUnavailable()).FontSize(12).TextColor(t.TextMuted)
+				return
+			}
 			ui.Text(c, locales.NoFolder()).FontSize(12).TextColor(t.TextMuted)
 			if ui.Button(c, locales.OpenFolder()).Cursor(ui.CursorPointer).Clicked() {
 				a.OpenFolderDialog()
 			}
+			if a.hasRecentWorkspaces() {
+				if ui.Button(c, locales.OpenRecentWorkspaces()).Cursor(ui.CursorPointer).Clicked() {
+					a.openRecentWorkspaces()
+				}
+			}
 		})
 		return
 	}
+	root := tp.tree.Root()
 	ui.Row(c).Height(26).Padding(0, 8).AlignItems(ui.Center).Gap(6).Children(func() {
-		ui.Icon(c, iconFolder).FontSize(13).TextColor(t.TextMuted)
-		ui.Text(c, a.tree.Name()).FontSize(12).Bold().SingleLine()
+		ui.Icon(c, iconFolder).FontSize(13).TextColor(t.TextMuted).Shrink(0)
+		ui.Text(c, tp.tree.Name()).FontSize(12).Bold().SingleLine().MinWidth(0).TruncateMiddle()
 	})
-	root := a.tree.Root()
 	tree := ui.Themed(c, theme.FileTree(t)).Grow(1).Background(ui.Transparent)
 	// The rows have menus of their own, so this one opens on the space
-	// below them and creates at the top of the workspace.
+	// below them and creates at the root.
 	tree.PopoverMenu(func(m *ui.Menu) {
 		if m.Item(locales.NewFile()).Chosen() {
 			a.beginCreate(root, false)
@@ -438,29 +629,30 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 		}
 	}, sidebarMenuOptions(t))
 	tree.Children(func() {
-		a.treeState.List.Selected = &a.treeSelected
-		a.treeState.Generation = a.treeGeneration
+		tp.state.List.Selected = tp.selected
+		tp.state.Generation = *tp.generation
 		// treeRow draws the indentation and the arrow itself, inside the
 		// row, so that the whole row is one click target; an outline row
 		// would keep them outside its content and a click there would only
 		// choose the row.
-		a.treeState.Prefix = func(ui.OutlineRow) {}
-		ui.Outline(c, &a.treeState, a.tree.Roots(), a.tree.Children, func(path string) {
-			a.treeRow(c, t, path)
+		tp.state.Prefix = func(ui.OutlineRow) {}
+		ui.Outline(c, tp.state, tp.tree.Roots(), tp.tree.Children, func(path string) {
+			a.treeRow(c, t, tp, path)
 		}).Grow(1)
 	})
 }
 
-// treeRow draws a row of the workspace tree whole: its indentation, its
-// arrow and its name all sit inside the row, so a click anywhere in it,
-// from the left edge to the right, opens the file or the folder.
-func (a *App) treeRow(c *ui.Context, t *ui.Theme, path string) {
-	isDir := a.tree.IsDir(path)
-	open := a.treeState.Open.Has(path)
+// treeRow draws a row of a sidebar tree whole: its indentation, its arrow
+// and its name all sit inside the row, so a click anywhere in it, from the
+// left edge to the right, opens the file or the folder.
+func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
+	isDir := tp.tree.IsDir(path)
+	isImage := !isDir && isImagePath(path)
+	open := tp.state.Open.Has(path)
 	row := ui.Row(c).FillWidth().Padding(t.Space(1), t.Space(2)).Gap(t.Space(1)).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	row.Children(func() {
-		if depth := a.treeDepth(path); depth > 0 {
+		if depth := treeDepthIn(tp.tree.Root(), path); depth > 0 {
 			ui.Box(c).Width(float32(depth) * t.Space(4)).Shrink(0)
 		}
 		arrow := ui.Box(c).Size(t.Space(4), t.Space(4)).Shrink(0).Center()
@@ -472,13 +664,13 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, path string) {
 				}
 			}
 		})
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
 			if isDir {
-				ui.Icon(c, iconFolder).FontSize(14).TextColor(t.TextMuted)
+				ui.Icon(c, iconFolder).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 			} else {
-				ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted)
+				ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 			}
-			ui.Text(c, filepath.Base(path)).FontSize(12).SingleLine()
+			ui.Text(c, filepath.Base(path)).FontSize(12).SingleLine().MinWidth(0).TruncateMiddle()
 		})
 	})
 	if !isDir {
@@ -486,7 +678,7 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, path string) {
 	}
 	pathTooltip(c, t, row, path)
 	row.PopoverMenu(func(m *ui.Menu) {
-		a.selectTreePath(path)
+		a.selectTreePath(tp, path)
 		if isDir {
 			if m.Item(locales.NewFile()).Chosen() {
 				a.beginCreate(path, false)
@@ -495,29 +687,70 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, path string) {
 				a.beginCreate(path, true)
 			}
 			m.Separator()
-		} else if m.Item(locales.OpenInOtherPane()).Chosen() {
-			a.openInOtherPane(path)
+			if m.Item(locales.OpenInFileManager()).Chosen() {
+				a.openWithSystemApp(path)
+			}
+			if tp.home {
+				if m.Item(locales.OpenAsWorkspace()).Chosen() {
+					a.setWorkspace(path)
+				}
+			}
+			m.Separator()
+		} else {
+			if m.Item(locales.OpenInOtherPane()).Chosen() {
+				a.openInOtherPane(path)
+			}
+			if m.Item(locales.RevealInFileManager()).Chosen() {
+				a.revealDocumentPath(path)
+			}
 		}
 		if m.Item(locales.Rename()).Chosen() {
 			a.beginRename(path)
 		}
-		m.Separator()
-		if m.Item(locales.Delete()).Danger().Chosen() {
-			a.confirmDelete(path, isDir)
+		if (isDir && tp.deleteFolders) || (!isDir && tp.deleteFiles) {
+			m.Separator()
+			if m.Item(locales.Delete()).Danger().Chosen() {
+				a.confirmDelete(path, isDir)
+			}
 		}
 	}, sidebarMenuOptions(t))
-	if row.Clicked() {
+	switch {
+	case row.DoubleClicked():
+		// The first click of the two opened or toggled the row; the second
+		// keeps a file's preview tab, and leaves a folder as the first
+		// click left it rather than toggling it back. A double click that
+		// arrives as one frame of input opens the file here, where the
+		// first click had no frame of its own. A picture goes to the system
+		// viewer instead: the editor keeps no image preview.
+		switch {
+		case isImage:
+			a.selectTreePath(tp, path)
+			a.openWithSystemApp(path)
+			a.update()
+		case !isDir:
+			a.pinPath(path)
+			a.OpenPaths([]string{path})
+			a.update()
+		}
+	case row.Clicked():
 		// The whole row is this view's own, so the outline's row sees no
 		// click and the choice is made here too.
-		a.selectTreePath(path)
+		a.selectTreePath(tp, path)
 		a.update()
+		if isImage {
+			// A single click only selects a picture: launching an
+			// application belongs to the double click.
+			return
+		}
 		switch {
 		case !isDir:
-			a.OpenPaths([]string{path})
-		case row.ClickModifiers()&ui.Alt != 0:
-			a.toggleFolderAll(path)
+			a.openPreview(path)
+		case !tp.home && row.ClickModifiers()&ui.Alt != 0:
+			// The Home tree never opens every folder below one at once: its
+			// root is the whole home directory.
+			a.toggleFolderAll(tp, path)
 		default:
-			a.toggleFolder(path)
+			a.toggleFolder(tp, path)
 		}
 	}
 }
@@ -525,7 +758,16 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, path string) {
 // treeDepth is how deep path sits in the workspace: 0 for an entry at the
 // workspace root, matching the indentation the rows draw.
 func (a *App) treeDepth(path string) int {
-	root := a.tree.Root()
+	root := ""
+	if a.tree != nil {
+		root = a.tree.Root()
+	}
+	return treeDepthIn(root, path)
+}
+
+// treeDepthIn is how deep path sits under root, the indentation the rows
+// draw.
+func treeDepthIn(root, path string) int {
 	if root == "" || len(path) <= len(root) || !strings.HasPrefix(path, root) {
 		return 0
 	}
@@ -550,17 +792,17 @@ func (a *App) treeDepth(path string) int {
 
 // toggleFolderAll opens path with every folder inside it, or closes them
 // all, as Option-clicking a tree row does.
-func (a *App) toggleFolderAll(path string) {
-	open := !a.treeState.Open.Has(path)
+func (a *App) toggleFolderAll(tp treePane, path string) {
+	open := !tp.state.Open.Has(path)
 	var walk func(dir string)
 	walk = func(dir string) {
 		if open {
-			a.treeState.Open.Add(dir)
+			tp.state.Open.Add(dir)
 		} else {
-			a.treeState.Open.Remove(dir)
+			tp.state.Open.Remove(dir)
 		}
-		for _, child := range a.tree.Children(dir) {
-			if a.tree.IsDir(child) {
+		for _, child := range tp.tree.Children(dir) {
+			if tp.tree.IsDir(child) {
 				walk(child)
 			}
 		}
@@ -600,17 +842,25 @@ func sidebarMenuOptions(t *ui.Theme) ui.PopoverMenuOptions {
 	}
 }
 
-func (a *App) toggleFolder(path string) {
-	if a.treeState.Open.Has(path) {
-		a.treeState.Open.Remove(path)
+func (a *App) toggleFolder(tp treePane, path string) {
+	if tp.state.Open.Has(path) {
+		tp.state.Open.Remove(path)
 	} else {
-		a.treeState.Open.Add(path)
+		tp.state.Open.Add(path)
 	}
 	a.update()
 }
 
+// previewTakesFullContent reports whether the active tab's side-by-side
+// Markdown preview temporarily expands across the full content area, hiding
+// the other window split pane until preview closes or another tab activates.
+func (a *App) previewTakesFullContent() bool {
+	tab := a.activeTab()
+	return tab != nil && tab.preview && isMarkdownDoc(tab.doc)
+}
+
 func (a *App) content(c *ui.Context, t *ui.Theme) {
-	if a.split {
+	if a.split && !a.previewTakesFullContent() {
 		if a.centerSplit {
 			w, h := c.Size()
 			if a.splitVertical {
@@ -633,23 +883,42 @@ func (a *App) content(c *ui.Context, t *ui.Theme) {
 				func() { a.paneContent(c, t, 0) },
 				func() { a.paneContent(c, t, 1) },
 			)
-			sp.Grow(1).FillWidth()
+			sp.Grow(1).FillWidth().SplitLimits(ui.SplitLimits{
+				FirstMin:  minEditorPaneHeight,
+				SecondMin: minEditorPaneHeight,
+			})
 			return
 		}
 		sp := ui.Split(c, &a.splitWidth,
 			func() { a.paneContent(c, t, 0) },
 			func() { a.paneContent(c, t, 1) },
 		)
-		sp.Grow(1).FillWidth()
+		sp.Grow(1).FillWidth().SplitLimits(ui.SplitLimits{
+			FirstMin:  minEditorPaneWidth,
+			SecondMin: minEditorPaneWidth,
+		})
 		return
+	}
+	paneIdx := 0
+	if a.split {
+		paneIdx = a.activePane
 	}
 	// Grow(1) bounds the pane to the room left below the toolbar and the
 	// status bar: a long preview must scroll, not push the status bar out
 	// of the window.
 	ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		a.paneContent(c, t, 0)
+		a.paneContent(c, t, paneIdx)
 	})
 }
+
+// The smallest a pane of the split editor may get, so that the divider
+// cannot hide one: the window's minimum size leaves room for two of them,
+// the wider beside the widest sidebar. Keep them in step with the window's
+// MinWidth and MinHeight in main.go.
+const (
+	minEditorPaneWidth  float32 = 200
+	minEditorPaneHeight float32 = 150
+)
 
 // halfSplit returns the size of the first pane that leaves the two panes
 // equal in room DIPs, one of which is the divider between them.
@@ -658,6 +927,21 @@ func halfSplit(room float32) float32 {
 		return room / 2
 	}
 	return (room - 1) / 2
+}
+
+// paneWidth returns the available width of window pane index in DIPs.
+func (a *App) paneWidth(c *ui.Context, index int) float32 {
+	w, _ := c.Size()
+	if a.Settings.SidebarOpen {
+		w -= a.Settings.SidebarWidth + 1
+	}
+	if a.split && !a.splitVertical && !a.previewTakesFullContent() {
+		if index == 0 {
+			return max(0, a.splitWidth)
+		}
+		return max(0, w-a.splitWidth-1)
+	}
+	return max(0, w)
 }
 
 func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
@@ -691,25 +975,58 @@ func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
 			}
 		}
 		drop := ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+			a.flushImagePastes(tab)
+			buildEditor := func() {
+				v := editor.View(c, tab.state).Grow(1).FillWidth()
+				if tab.pendingScroll != nil {
+					y := *tab.pendingScroll
+					tab.pendingScroll = nil
+					tab.state.SetScrollY(y)
+				}
+				if a.focusEditor && index == a.activePane {
+					v.Bind(&a.editorRef)
+					a.editorRef.Focus(c)
+					a.focusEditor = false
+				}
+			}
 			if tab.preview {
-				sc := a.markdownPreview(c, t, tab, index, a.focusEditor && index == a.activePane)
+				room := a.paneWidth(c, index)
+				half := halfSplit(room)
+				if tab.previewSplitPct <= 0 {
+					tab.previewSplitPct = 50
+				}
+				minSide := min(previewSplitMinWidth, max(1, half))
+				var sc ui.Element
+				// Absolute wrappers inside each SplitPercent slot isolate
+				// Markdown text's max-content width from flex-basis so both
+				// sides split strictly at previewSplitPct (default 50/50).
+				sp := ui.SplitPercent(c.Key(fmt.Sprintf("markdown-split-%s-%d", tab.doc.ID, index)), &tab.previewSplitPct,
+					func() {
+						ui.Box(c).Fill().MinWidth(0).MinHeight(0).Children(func() {
+							ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Children(buildEditor)
+						})
+					},
+					func() {
+						ui.Box(c).Fill().MinWidth(0).MinHeight(0).Children(func() {
+							ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Children(func() {
+								sc = a.markdownPreview(c, t, tab, index)
+							})
+						})
+					},
+				)
+				sp.Grow(1).FillWidth().MinHeight(0).
+					SplitReset(50).
+					SplitLimits(ui.SplitLimits{
+						FirstMin:  minSide,
+						SecondMin: minSide,
+					})
 				if index != a.activePane && sc.FocusWithin() {
 					a.activePane = index
 					a.updateTitle()
 				}
 				return
 			}
-			v := editor.View(c, tab.state).Grow(1).FillWidth()
-			if tab.pendingScroll != nil {
-				y := *tab.pendingScroll
-				tab.pendingScroll = nil
-				tab.state.SetScrollY(y)
-			}
-			if a.focusEditor && index == a.activePane {
-				v.Bind(&a.editorRef)
-				a.editorRef.Focus(c)
-				a.focusEditor = false
-			}
+			buildEditor()
 		})
 		if files := drop.DroppedFiles(); len(files) > 0 {
 			a.setActivePane(index)
@@ -718,7 +1035,7 @@ func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
 		if drop.FileDragOver() {
 			drop.Border(2, t.Accent)
 		}
-		if !tab.preview && tab.state.Focused() && a.activePane != index {
+		if tab.state.Focused() && a.activePane != index {
 			a.activePane = index
 			a.updateTitle()
 		}
@@ -764,10 +1081,24 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 			drag, over := ui.DragOver[paneDrag](area)
 			var inner ui.Element
 			var rects []ui.Rect
+			// A double click on the bar's empty space adds a file to this
+			// pane, as browsers and editors do. Tabs take their presses
+			// with their own handler, and the new tab button takes its,
+			// so only the space past them reaches this one: a bar the
+			// tabs fill has none, and the button and the shortcut remain.
+			area.HandleInput(func(ev ui.InputEvent) bool {
+				if ev.Kind != ui.InputPointerDown || ev.Button != 0 || ev.Clicks != 2 {
+					return false
+				}
+				a.addDocumentAt(index, a.newUntitledDocument())
+				a.update()
+				return true
+			})
 			area.Children(func() {
 				inner = ui.Row(c).Height(34).Children(func() {
-					for i := 0; i < len(p.tabs); i++ {
-						rects = append(rects, a.tabItem(c, t, index, p, i, p.tabs[i]).Bounds())
+					tabs := append([]*Tab(nil), p.tabs...)
+					for _, tab := range tabs {
+						rects = append(rects, a.tabItem(c, t, index, p, tab).Bounds())
 					}
 					if !a.tabOverflow[index] {
 						a.newTabButton(c, t, index)
@@ -778,6 +1109,12 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 			x, _, in := area.PointerPosition()
 			if in && len(rects) > 0 {
 				dropAt, caret = tabDropAt(rects, area.Bounds().X+x)
+				if over {
+					if src := a.dragTabSource(drag); src != nil {
+						dropAt = a.clampTabDrop(src.pinned, index, dropAt)
+						caret = caretForDropAt(rects, dropAt)
+					}
+				}
 			}
 			switch {
 			case in && over && drag.kind == dragTab && !a.tabStaysAt(drag, index, dropAt):
@@ -792,8 +1129,14 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 				})
 			}
 			if d, ok := ui.Drop[paneDrag](area); ok {
-				if d.kind == dragTab && in && len(rects) > 0 && !a.tabStaysAt(d, index, dropAt) {
-					a.dropTabAt(d, index, dropAt)
+				if d.kind == dragTab && in && len(rects) > 0 {
+					to := dropAt
+					if src := a.dragTabSource(d); src != nil {
+						to = a.clampTabDrop(src.pinned, index, to)
+					}
+					if !a.tabStaysAt(d, index, to) {
+						a.dropTabAt(d, index, to)
+					}
 				} else {
 					a.dropOnPane(d, index)
 				}
@@ -823,6 +1166,22 @@ func tabDropAt(rects []ui.Rect, x float32) (int, float32) {
 	}
 	last := rects[len(rects)-1]
 	return len(rects), last.X + last.W
+}
+
+// caretForDropAt returns the x coordinate of the insertion bar for slot idx
+// among rects.
+func caretForDropAt(rects []ui.Rect, idx int) float32 {
+	if len(rects) == 0 {
+		return 0
+	}
+	if idx <= 0 {
+		return rects[0].X
+	}
+	if idx >= len(rects) {
+		last := rects[len(rects)-1]
+		return last.X + last.W
+	}
+	return rects[idx].X
 }
 
 // tabStaysAt reports whether a tab dragged from one pane to index to of
@@ -860,8 +1219,8 @@ func (a *App) tabListButton(c *ui.Context, paneIdx int, p *Pane) {
 // below it; the title tooltip and the tab list carry the rest.
 const tabTextWidth float32 = 180
 
-func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, tab *Tab) ui.Element {
-	active := i == p.active
+func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, tab *Tab) ui.Element {
+	active := tab == p.activeTab()
 	bg := theme.TabBar(t)
 	text := t.TextMuted
 	if active {
@@ -871,9 +1230,9 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 	key := fmt.Sprintf("tab-%d-%s", paneIdx, tab.doc.ID)
 	b := ui.ButtonBase(c.Key(key)).Height(32).Padding(0, 10).Gap(6).
 		Radius(0).Background(bg).Label(tab.doc.Name()).
-		Tooltip(a.documentTooltip(tab.doc)).Cursor(ui.CursorPointer).
+		Tooltip(a.tabTooltip(tab)).Cursor(ui.CursorPointer).
 		Drag(paneDrag{kind: dragTab, pane: paneIdx, id: tab.doc.ID}).
-		PopoverMenu(func(m *ui.Menu) { a.tabContextMenu(m, paneIdx, i) }, menuCursorOptions()).
+		PopoverMenu(func(m *ui.Menu) { a.tabContextMenu(m, paneIdx, tab) }, menuCursorOptions()).
 		// A middle press closes the tab at once, as editors do, without
 		// activating it: MyGo's clicks are the primary button's, so the
 		// tab takes the press; other buttons go on as they would.
@@ -881,7 +1240,9 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 			if ev.Kind != ui.InputPointerDown || ev.Button != 2 {
 				return false
 			}
-			a.CloseTab(paneIdx, i)
+			if idx := slices.Index(p.tabs, tab); idx >= 0 {
+				a.CloseTab(paneIdx, idx)
+			}
 			return true
 		})
 	if !active && b.Hovered() {
@@ -903,26 +1264,52 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 				a.toggleTabPreview(tab)
 			}
 		}
-		ui.Text(c, tab.doc.Name()).FontSize(12).TextColor(text).SingleLine().
+		name := ui.Text(c, tab.doc.Name()).FontSize(12).TextColor(text).SingleLine().
 			MaxWidth(tabTextWidth).TruncateMiddle()
-		close := ui.ButtonBase(c.Key(key+"-close")).Size(16, 16).Center().Shrink(0).
-			Radius(4).Label(locales.Close()).Tooltip(locales.Close()).Cursor(ui.CursorPointer)
-		close.Children(func() {
-			ui.Icon(c, iconClose).FontSize(11).TextColor(t.TextMuted)
-		})
-		if close.Clicked() {
-			a.CloseTab(paneIdx, i)
-			closed = true
+		if tab.temporary {
+			// A preview tab stands apart from the ones that stay.
+			name.Italic()
+		}
+		if tab.pinned {
+			pin := ui.ButtonBase(c.Key(key+"-pin")).Size(16, 16).Center().Shrink(0).
+				Radius(4).Label(locales.UnpinTab()).Tooltip(locales.UnpinTab()).Cursor(ui.CursorPointer)
+			pin.Children(func() {
+				ui.Icon(c, iconPin).FontSize(11).TextColor(t.Accent)
+			})
+			if pin.Clicked() {
+				a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, false) })
+				closed = true
+			}
+		} else {
+			close := ui.ButtonBase(c.Key(key+"-close")).Size(16, 16).Center().Shrink(0).
+				Radius(4).Label(locales.Close()).Tooltip(locales.Close()).Cursor(ui.CursorPointer)
+			close.Children(func() {
+				ui.Icon(c, iconClose).FontSize(11).TextColor(t.TextMuted)
+			})
+			if close.Clicked() {
+				if idx := slices.Index(p.tabs, tab); idx >= 0 {
+					a.CloseTab(paneIdx, idx)
+				}
+				closed = true
+			}
 		}
 	})
 	if active {
 		b.BorderWidth(0, 0, 2, 0).BorderColor(t.Accent)
 	}
 	if b.Clicked() && !closed {
-		p.active = i
+		if idx := slices.Index(p.tabs, tab); idx >= 0 {
+			p.active = idx
+		}
 		a.activePane = paneIdx
 		a.focusEditor = true
 		a.updateTitle()
+		a.update()
+	}
+	if b.DoubleClicked() && !closed && tab.temporary {
+		// Double clicking a preview tab keeps it, where a single click only
+		// chose it.
+		tab.temporary = false
 		a.update()
 	}
 	if a.revealDoc != "" && a.revealPane == paneIdx && a.revealDoc == tab.doc.ID {
@@ -933,24 +1320,56 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 	return b
 }
 
-// tabContextMenu fills a tab's context menu: closing it or the tabs
-// beside it, and moving or copying it to the other pane.
-func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
+func hasClosableTab(tabs []*Tab) bool {
+	for _, tab := range tabs {
+		if !tab.pinned {
+			return true
+		}
+	}
+	return false
+}
+
+// tabContextMenu fills a tab's context menu: pinning, closing it or the tabs
+// beside it, moving or copying it to the other pane, and the file operations
+// of a tab that has a path.
+func (a *App) tabContextMenu(m *ui.Menu, paneIdx int, tab *Tab) {
 	p := a.pane(paneIdx)
-	if i < 0 || i >= len(p.tabs) {
+	i := slices.Index(p.tabs, tab)
+	if i < 0 {
 		return
 	}
-	// The items below can close or move this tab while the menu is built,
-	// so keep it now for the entry that opens it.
-	tab := p.tabs[i]
+	canCloseLeft := hasClosableTab(p.tabs[:i])
+	canCloseRight := hasClosableTab(p.tabs[i+1:])
+	if tab.pinned {
+		if m.Item(locales.UnpinTab()).Chosen() {
+			a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, false) })
+		}
+	} else {
+		if tab.temporary {
+			if m.Item(locales.KeepTabOpen()).Chosen() {
+				a.pinDocument(tab.doc)
+				a.update()
+			}
+		}
+		if m.Item(locales.PinTab()).Chosen() {
+			a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, true) })
+		}
+	}
+	m.Separator()
 	if m.Item(locales.CloseTab()).Chosen() {
-		a.CloseTab(paneIdx, i)
+		if idx := slices.Index(p.tabs, tab); idx >= 0 {
+			a.closeTab(paneIdx, idx, true)
+		}
 	}
-	if m.Item(locales.CloseTabsLeft()).Disabled(i == 0).Chosen() {
-		a.closeTabs(paneIdx, p.tabs[:i])
+	if m.Item(locales.CloseTabsLeft()).Disabled(!canCloseLeft).Chosen() {
+		if idx := slices.Index(p.tabs, tab); idx > 0 {
+			a.closeTabs(paneIdx, p.tabs[:idx])
+		}
 	}
-	if m.Item(locales.CloseTabsRight()).Disabled(i == len(p.tabs)-1).Chosen() {
-		a.closeTabs(paneIdx, p.tabs[i+1:])
+	if m.Item(locales.CloseTabsRight()).Disabled(!canCloseRight).Chosen() {
+		if idx := slices.Index(p.tabs, tab); idx >= 0 && idx+1 < len(p.tabs) {
+			a.closeTabs(paneIdx, p.tabs[idx+1:])
+		}
 	}
 	m.Separator()
 	toMain := paneIdx != 0
@@ -974,6 +1393,9 @@ func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 	}
 	if tab.doc.Path != "" {
 		m.Separator()
+		if m.Item(locales.RenameFile()).Chosen() {
+			a.beginRename(tab.doc.Path)
+		}
 		if m.Item(locales.RevealInFileManager()).Chosen() {
 			a.revealDocument(tab.doc)
 		}
@@ -991,7 +1413,7 @@ func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 		} else if !can {
 			label = locales.PreviewTooLarge()
 		}
-		if m.Item(label).Disabled(!can).Chosen() {
+		if item := a.MenuShortcut(m.Item(label).Disabled(!can), shortcutMarkdownPreview); item.Chosen() {
 			a.activateTab(paneIdx, i)
 			a.toggleTabPreview(tab)
 		}
@@ -1004,7 +1426,11 @@ func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 
 func (a *App) newTabButton(c *ui.Context, t *ui.Theme, paneIdx int) {
 	b := ui.ButtonBase(c.Key(fmt.Sprintf("new-tab-%d", paneIdx))).Size(28, 32).Center().Radius(0).
-		Label(locales.NewFile()).Tooltip(locales.NewFile()).Cursor(ui.CursorPointer)
+		Label(locales.NewFile()).Tooltip(locales.NewFile()).Cursor(ui.CursorPointer).
+		// Its own handler keeps the bar's double click from reaching the
+		// empty space past it, so two quick presses here stay the
+		// button's own and add one file, not one for each.
+		HandleInput(func(ui.InputEvent) bool { return false })
 	if b.Hovered() {
 		b.Background(t.SurfaceHover)
 	}
@@ -1029,11 +1455,21 @@ func (a *App) configureEditor(tab *Tab, t *ui.Theme) {
 	default:
 		st.LineNumbers = editor.LineNumbersOn
 	}
-	st.TabSize = a.Settings.TabSize
-	if a.Settings.UseTabs {
-		st.Indent = editor.IndentTabs
+	// A file that indents says how it is written, and the editor reads it
+	// when it gets its buffer; TabSize 0 lets the width its lines take
+	// apply too, where a value of its own would win over it. A file with no
+	// indentation (a new one, or one whose lines all start at the left)
+	// leaves the word to the settings.
+	if a.Settings.IndentDetect && tab.doc.indentation().Style != editor.IndentAuto {
+		st.Indent = editor.IndentDetect
+		st.TabSize = 0
 	} else {
-		st.Indent = editor.IndentSpaces
+		st.TabSize = a.Settings.TabSize
+		if a.Settings.UseTabs {
+			st.Indent = editor.IndentTabs
+		} else {
+			st.Indent = editor.IndentSpaces
+		}
 	}
 	st.NoIndentGuides = !a.Settings.ShowGuides
 	st.Whitespace = whitespaceMode(a.Settings.Whitespace)
@@ -1056,6 +1492,7 @@ func (a *App) configureEditor(tab *Tab, t *ui.Theme) {
 	st.ContextMenu = func(m *ui.Menu) {
 		a.editorContextMenu(tab, m)
 	}
+	st.OnInput = func(ev ui.InputEvent) bool { return a.editorInput(tab, ev) }
 	a.configureVim(tab, st)
 }
 
@@ -1075,16 +1512,23 @@ func whitespaceMode(v string) editor.Whitespace {
 }
 
 func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
+	editable := tab != nil && !tab.doc.ReadOnly
+	if item := a.MenuShortcut(m.Item(locales.DeleteLine()).Disabled(!editable), shortcutDeleteLine); item.Chosen() {
+		a.DeleteLine(tab)
+	}
+	m.Separator()
 	// MyGo separates the app's items from its own: one line, not two.
 	// The Markdown preview is here because the editor's own menu has no
 	// place for it; the tab's menu shows the same item.
 	if tab != nil && isMarkdownDoc(tab.doc) {
 		can := a.canPreviewTab(tab)
 		label := locales.PreviewMarkdown()
-		if !can {
+		if tab.preview {
+			label = locales.BackToSource()
+		} else if !can {
 			label = locales.PreviewTooLarge()
 		}
-		if m.Item(label).Shortcut(ui.Cmd|ui.Shift, ui.KeyV).Disabled(!can).Chosen() {
+		if item := a.MenuShortcut(m.Item(label).Disabled(!can), shortcutMarkdownPreview); item.Chosen() {
 			a.toggleTabPreview(tab)
 		}
 	}
@@ -1120,7 +1564,8 @@ func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
 			}
 		})
 	})
-	if m.Item(locales.CloseTab()).Chosen() {
+	active := a.activeTab()
+	if m.Item(locales.CloseTab()).Disabled(active != nil && active.pinned).Chosen() {
 		a.CloseActiveTab()
 	}
 }
@@ -1170,7 +1615,7 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 
 			doc := tab.doc
-			if a.Settings.VimMode && tab.vim != nil && !tab.preview {
+			if a.Settings.VimMode && tab.vim != nil {
 				a.vimModeBadge(c, t, tab)
 			}
 			if a.loading > 0 {
@@ -1185,6 +1630,8 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 			a.languageControl(c, t, doc)
 			a.previewButton(c, t, tab)
+			a.outlineButton(c, t, tab)
+			a.imageButton(c, t, tab)
 			a.browserButton(c, t, tab)
 			if doc.ReadOnly {
 				ui.Text(c, locales.ReadOnly()).FontSize(11).TextColor(t.Warning)
@@ -1220,16 +1667,17 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 				}
 			}, menuButtonCursorOptions()).FontSize(11).Padding(0, 3).Cursor(ui.CursorPointer)
 
+			a.softWrapButton(c, t, doc)
 			ui.Spacer(c)
 			if tab.preview {
 				ui.Text(c, locales.PreviewMode()).FontSize(11).TextColor(t.Accent)
-			} else {
-				ui.Text(c, cursorLabel(tab)).FontSize(11).TextColor(t.TextMuted)
-				if sel := selectionLabel(tab); sel != "" {
-					ui.Text(c, sel).FontSize(11).TextColor(t.TextMuted)
-				}
 			}
-			ui.Text(c, formatSize(doc.Size)).FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, cursorLabel(tab)).FontSize(11).TextColor(t.TextMuted)
+			if sel := selectionLabel(tab); sel != "" {
+				ui.Text(c, sel).FontSize(11).TextColor(t.TextMuted)
+			}
+			ui.Text(c, formatSize(doc.Size)).FontSize(11).TextColor(t.TextMuted).
+				SingleLine().Shrink(0)
 			if doc.Buffer.Modified() {
 				ui.Box(c).Size(6, 6).Radius(3).Background(t.Accent)
 			}
@@ -1269,7 +1717,7 @@ func (a *App) browserButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 	}
 	b := ui.ButtonBase(c.Key("open-in-browser")).Size(20, 20).Center().Radius(4).
 		Label(locales.OpenInBrowser()).
-		Tooltip(locales.OpenInBrowser()+" ("+openInBrowserShortcut()+")").
+		Tooltip(browserTip(openInBrowserShortcut())).
 		KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyB).
 		Cursor(ui.CursorPointer)
 	color := t.TextMuted
@@ -1282,6 +1730,44 @@ func (a *App) browserButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 	})
 	if b.Clicked() {
 		a.openTabInBrowser(tab)
+	}
+}
+
+// softWrapButton toggles the global word wrap setting, like the switch in
+// settings and the View menu's item. It shows the setting rather than the
+// active tab's editor state, since the setting covers every tab; a file past
+// the wrapping threshold or read-only skips wrapping anyway, so the button is
+// disabled there with a tooltip that says why.
+func (a *App) softWrapButton(c *ui.Context, t *ui.Theme, doc *Document) {
+	unavailable := doc != nil && doc.noSoftWrap()
+	tip := locales.SoftWrap()
+	if shortcut := a.softWrapShortcut(); shortcut != "" {
+		tip += " (" + shortcut + ")"
+	}
+	if unavailable {
+		tip = locales.SoftWrapUnavailable()
+	}
+	b := ui.ButtonBase(c.Key("toggle-soft-wrap")).Size(20, 20).Center().Radius(4).
+		Label(locales.SoftWrap()).
+		Tooltip(tip).
+		Cursor(ui.CursorPointer)
+	b = a.ApplyKeyShortcut(b, shortcutSoftWrap)
+	if unavailable {
+		b.Disabled(true)
+	}
+	color := t.TextMuted
+	if a.Settings.SoftWrap {
+		color = t.Accent
+	}
+	if b.Hovered() && !unavailable {
+		b.Background(t.SurfaceHover)
+		color = t.Text
+	}
+	b.Children(func() {
+		ui.Icon(c, iconWrap).FontSize(13).TextColor(color)
+	})
+	if b.Clicked() {
+		a.setSoftWrap(!a.Settings.SoftWrap)
 	}
 }
 

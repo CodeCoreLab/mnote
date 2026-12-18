@@ -83,15 +83,11 @@ func (h *vimHost) GoToLine(line int) {
 	h.tab.state.GoTo(editor.Pos{Line: line - 1, Col: 0})
 }
 
+// Indent is what one level of indentation inserts, as the editor's Tab key
+// does: the file's own with IndentDetect on, the settings' otherwise, so
+// that Vim's autoindent agrees with the editor.
 func (h *vimHost) Indent() string {
-	if h.a.Settings.UseTabs {
-		return "\t"
-	}
-	n := h.a.Settings.TabSize
-	if n < 1 {
-		n = 4
-	}
-	return strings.Repeat(" ", n)
+	return h.a.indentUnit(h.tab.doc)
 }
 
 func (h *vimHost) ReadOnly() bool { return h.tab.doc.ReadOnly }
@@ -112,19 +108,13 @@ func (h *vimHost) WriteClipboard(text string) {
 // configureVim installs or removes the modal input of a tab as the setting
 // says, and gives the editor the caret shape and input method of its mode.
 func (a *App) configureVim(tab *Tab, st *editor.State) {
-	if !a.Settings.VimMode || tab.preview {
-		if st.OnInput != nil {
-			st.OnInput = nil
-		}
+	if !a.Settings.VimMode {
 		st.NoInputMethod = false
 		st.CursorShape = editor.CursorBar
 		return
 	}
 	if tab.vim == nil {
 		tab.vim = vim.New()
-	}
-	if st.OnInput == nil {
-		st.OnInput = func(ev ui.InputEvent) bool { return a.vimInput(tab, ev) }
 	}
 	a.applyVimState(tab)
 }
@@ -150,7 +140,7 @@ func (a *App) applyVimState(tab *Tab) {
 
 // vimInput is the tab editor's OnInput while Vim mode is on.
 func (a *App) vimInput(tab *Tab, ev ui.InputEvent) bool {
-	if !a.Settings.VimMode || tab.preview || tab.vim == nil {
+	if !a.Settings.VimMode || tab.vim == nil {
 		return false
 	}
 	v := tab.vim
@@ -308,7 +298,6 @@ func (a *App) vimModeChanged() {
 				continue
 			}
 			tab.vim = nil
-			tab.state.OnInput = nil
 			tab.state.NoInputMethod = false
 			tab.state.CursorShape = editor.CursorBar
 		}
@@ -472,10 +461,13 @@ func (a *App) runVimEx(tab *Tab, command string) {
 func (a *App) saveVimAndClose(tab *Tab) {
 	a.saveTab(tab, false, func() {
 		// The save runs with a.busy still set, so CloseTab would refuse;
-		// the document is clean now, and removing it is what closing does.
-		if pane, _, ok := a.tabLocation(tab); ok {
-			a.removeTabByPointer(pane, tab)
-			a.update()
+		// the document is clean now, and removing it is what closing does,
+		// unless the tab is pinned.
+		if !tab.pinned {
+			if pane, _, ok := a.tabLocation(tab); ok {
+				a.removeTabByPointer(pane, tab)
+				a.update()
+			}
 		}
 	})
 }

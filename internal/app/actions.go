@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/caseconv"
 	"github.com/CodeCoreLab/mnote/internal/encoding"
+	"github.com/CodeCoreLab/mnote/internal/settings"
 	"github.com/CodeCoreLab/mnote/locales"
 )
 
@@ -72,10 +73,21 @@ func (a *App) OpenFileDialog() {
 
 // OpenFolderDialog asks for a workspace directory.
 func (a *App) OpenFolderDialog() {
+	a.openFolderDialog(locales.OpenFolderTitle())
+}
+
+// OpenWorkspaceDialog asks for the folder that takes the current
+// workspace's place.
+func (a *App) OpenWorkspaceDialog() {
+	a.openFolderDialog(locales.OpenWorkspaceTitle())
+}
+
+// openFolderDialog asks for a directory and opens it as the workspace.
+func (a *App) openFolderDialog(title string) {
 	go func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent:    a.win,
-			Title:     locales.OpenFolderTitle(),
+			Title:     title,
 			Directory: true,
 		})
 		if err != nil {
@@ -91,7 +103,14 @@ func (a *App) OpenFolderDialog() {
 
 // OpenPaths opens files and directories. It reads files off the UI thread.
 func (a *App) OpenPaths(paths []string) {
-	a.openPaths(paths, -1)
+	a.openPaths(paths, -1, false)
+}
+
+// openPreview opens path in the active pane as a preview tab, which the
+// next single click in the workspace tree replaces. It opens for good when
+// preview tabs are off.
+func (a *App) openPreview(path string) {
+	a.openPaths([]string{path}, -1, true)
 }
 
 // OpenCommandLine opens the files and folders this process was started
@@ -159,8 +178,9 @@ func (a *App) endLoading(path string) {
 
 // openPaths opens files and directories in a pane, -1 for the active one.
 // Documents already open go at once; the others are read off the UI
-// thread.
-func (a *App) openPaths(paths []string, paneIdx int) {
+// thread. A preview open replaces the pane's preview tab instead of
+// adding one.
+func (a *App) openPaths(paths []string, paneIdx int, preview bool) {
 	if len(paths) == 0 {
 		return
 	}
@@ -168,7 +188,7 @@ func (a *App) openPaths(paths []string, paneIdx int) {
 		pending := make([]string, 0, len(paths))
 		for _, path := range paths {
 			if doc := a.findDocument(path); doc != nil {
-				a.addDocumentAt(paneIdx, doc)
+				a.addDocumentAtMode(paneIdx, doc, preview)
 				continue
 			}
 			if !a.beginLoading(path) {
@@ -177,7 +197,7 @@ func (a *App) openPaths(paths []string, paneIdx int) {
 			pending = append(pending, path)
 		}
 		if len(pending) > 0 {
-			a.loadPaths(pending, paneIdx)
+			a.loadPaths(pending, paneIdx, preview)
 		}
 	})
 }
@@ -218,7 +238,7 @@ func (a *App) reportOpenFailures(failures []openFailure) {
 
 // loadPaths reads files and opens them, in paneIdx when it is a pane. It
 // runs on the UI thread, as openPaths calls it.
-func (a *App) loadPaths(paths []string, paneIdx int) {
+func (a *App) loadPaths(paths []string, paneIdx int, preview bool) {
 	maxMB := a.Settings.LargeFileMB
 	a.loading++
 	defer func() {
@@ -227,7 +247,7 @@ func (a *App) loadPaths(paths []string, paneIdx int) {
 		}
 		a.update()
 	}()
-	go func() {
+	read := func() {
 		var dirs, files []string
 		var failures []openFailure
 		for _, path := range paths {
@@ -261,7 +281,7 @@ func (a *App) loadPaths(paths []string, paneIdx int) {
 			}
 			asked := false
 			if info.Size() > maxBytes {
-				if !a.confirmLargeFile(path, maxMB) {
+				if !a.confirmLargeFile(path, locales.FileTooLarge(maxMB)) {
 					a.endLoading(path)
 					continue
 				}
@@ -277,26 +297,42 @@ func (a *App) loadPaths(paths []string, paneIdx int) {
 				formatSize(doc.Size), doc.Buffer.LineCount(), doc.ReadOnly,
 				time.Since(started).Round(time.Millisecond))
 			if doc.ReadOnly && !asked {
-				if !a.confirmLargeFile(path, maxMB) {
+				reason := locales.FileTooLarge(maxMB)
+				if doc.Size <= maxBytes && doc.Buffer.LineCount() > maxLines {
+					reason = locales.FileTooManyLines()
+				}
+				if !a.confirmLargeFile(path, reason) {
 					a.endLoading(path)
 					continue
 				}
 			}
 			a.onUI(func() {
 				a.endLoading(path)
-				a.addDocumentAt(paneIdx, doc)
+				a.addDocumentAtMode(paneIdx, doc, preview)
 			})
 		}
 		a.reportOpenFailures(failures)
-	}()
+	}
+	// A window's next frame brings the files in; without one, as in the
+	// view tests, they are read at once rather than raced with the frames
+	// the tester builds.
+	if a.win == nil {
+		read()
+		return
+	}
+	go read()
 }
 
-func (a *App) confirmLargeFile(path string, maxMB int) bool {
-	res, err := mygo.Dialog.Message(mygo.MessageOptions{
+// confirmMessageDialog is mygo.Dialog.Message, a variable so tests can inspect
+// prompts without opening a native modal dialog.
+var confirmMessageDialog = mygo.Dialog.Message
+
+func (a *App) confirmLargeFile(path, reason string) bool {
+	res, err := confirmMessageDialog(mygo.MessageOptions{
 		Parent:        a.win,
 		Type:          mygo.MessageInfo,
 		Message:       locales.LargeFileQuestion(),
-		Detail:        filepath.Base(path) + " · " + locales.FileTooLarge(maxMB),
+		Detail:        filepath.Base(path) + " · " + reason,
 		Buttons:       []string{locales.OpenReadOnly(), locales.Cancel()},
 		DefaultButton: 0,
 		CancelButton:  1,
@@ -311,9 +347,36 @@ func (a *App) NewFile() {
 	a.update()
 }
 
+// ChangeFontSize steps the editor's font size by delta, kept within the
+// range the settings allow. The editor, the Markdown preview and the text
+// compare view read the setting again on the next frame. A step past an end
+// of the range changes nothing.
+func (a *App) ChangeFontSize(delta float32) {
+	a.SetFontSize(a.Settings.FontSize + delta)
+}
+
+// ResetFontSize returns the editor's font size to that of a first launch.
+func (a *App) ResetFontSize() {
+	a.SetFontSize(settings.Default().FontSize)
+}
+
+// SetFontSize sets the editor's font size, kept within 10 to 28, and saves
+// it. The settings panel's number field shows the same value while it is
+// open.
+func (a *App) SetFontSize(size float32) {
+	size = min(max(size, 10), 28)
+	if size == a.Settings.FontSize {
+		return
+	}
+	a.Settings.FontSize = size
+	a.fontSize = float64(size)
+	a.saveSettings()
+	a.update()
+}
+
 // Undo takes back the active buffer's last edit.
 func (a *App) Undo() {
-	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly && !tab.preview {
+	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly {
 		tab.doc.Buffer.Undo()
 		a.updateTitle()
 		a.update()
@@ -322,7 +385,7 @@ func (a *App) Undo() {
 
 // Redo makes the active buffer's last undone edit again.
 func (a *App) Redo() {
-	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly && !tab.preview {
+	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly {
 		tab.doc.Buffer.Redo()
 		a.updateTitle()
 		a.update()
@@ -371,10 +434,20 @@ func (a *App) canRevealActive() bool {
 // Explorer select it, and other systems open its folder. An untitled
 // document has no file to show.
 func (a *App) revealDocument(doc *Document) {
-	if doc == nil || doc.Path == "" {
+	if doc == nil {
 		return
 	}
-	showItemInFolder(doc.Path)
+	a.revealDocumentPath(doc.Path)
+}
+
+// revealDocumentPath shows path in the system file manager, for a sidebar
+// row that names a file without holding a Document of its own. An empty
+// path has nothing to show.
+func (a *App) revealDocumentPath(path string) {
+	if path == "" {
+		return
+	}
+	showItemInFolder(path)
 }
 
 // ShowActiveInFileManager reveals the active file in the system file
@@ -479,7 +552,7 @@ func (a *App) SelectLanguage(lang *editor.Language) {
 // ConvertCase changes the case of the active tab's selections.
 func (a *App) ConvertCase(mode caseconv.Mode) {
 	tab := a.activeTab()
-	if tab == nil || tab.doc.ReadOnly || tab.preview {
+	if tab == nil || tab.doc.ReadOnly {
 		return
 	}
 	applyCase(tab, mode)
@@ -493,13 +566,21 @@ func (a *App) CloseActiveTab() {
 	a.CloseTab(a.activePane, p.active)
 }
 
-// CloseTab closes tab i of a pane, asking to save when it has changes.
+// CloseTab closes tab i of a pane, skipping pinned tabs and asking to save
+// when it has changes.
 func (a *App) CloseTab(paneIdx, i int) {
+	a.closeTab(paneIdx, i, false)
+}
+
+func (a *App) closeTab(paneIdx, i int, allowPinned bool) {
 	p := a.pane(paneIdx)
 	if i < 0 || i >= len(p.tabs) || a.busy {
 		return
 	}
 	tab := p.tabs[i]
+	if tab.pinned && !allowPinned {
+		return
+	}
 	if !tab.doc.Buffer.Modified() {
 		// Closing from a tab's button happens during a frame; remove the
 		// tab after it, not while its bar is being built.
@@ -575,6 +656,8 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 	if a.busy {
 		return
 	}
+	// Saving a preview tab keeps it, as editors do: the file is in use now.
+	tab.temporary = false
 	a.busy = true
 	defaultPath := a.saveDialogPath(tab.doc)
 	// An untitled document's chosen language names the file it saves: the
@@ -607,6 +690,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			}
 		}
 
+		recreated := false
 		if !saveAs && tab.doc.Path != "" {
 			if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
 				res, err := mygo.Dialog.Message(mygo.MessageOptions{
@@ -621,6 +705,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 				if err != nil || res.Button != 0 {
 					return
 				}
+				recreated = true
 			}
 		}
 
@@ -639,6 +724,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			modTime = info.ModTime()
 		}
 		a.onUI(func() {
+			oldPath := tab.doc.Path
 			tab.doc.Path = path
 			tab.doc.ID = path
 			tab.doc.Size = written
@@ -650,6 +736,10 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			a.clearPreviewIfNotMarkdown(tab.doc)
 			tab.doc.Buffer.MarkSaved()
 			a.forgetDraft(tab.doc)
+			a.recordRecentFile(path)
+			if oldPath != path || recreated {
+				a.refreshTrees()
+			}
 			a.updateTitle()
 			if then != nil {
 				then()

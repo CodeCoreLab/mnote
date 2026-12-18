@@ -13,12 +13,24 @@ import (
 
 // InstallMenu builds the application menu.
 func (a *App) InstallMenu() {
+	if a.shortcutCapture != "" {
+		a.installCaptureMenu()
+		return
+	}
 	items := a.menuItems()
 	// The labels the Windows menu bar draws, in the menus' order; the
 	// menus themselves are rebuilt when one opens, for their current
 	// state.
 	a.menuBarNames = topMenuLabels(items)
 	mygo.App.SetMenu(mygo.NewMenu(items))
+}
+
+// installCaptureMenu takes every key equivalent away while the settings
+// record a shortcut, so a key the menu already uses, as CmdOrCtrl+S, comes
+// to the recorder rather than running its item. The menu comes back with
+// InstallMenu when the recording ends.
+func (a *App) installCaptureMenu() {
+	mygo.App.SetMenu(mygo.NewMenu(nil))
 }
 
 // menuItems is the application menu. It is rebuilt when the language
@@ -28,6 +40,8 @@ func (a *App) menuItems() []*mygo.MenuItem {
 		{Label: locales.NewFile(), Accelerator: "CmdOrCtrl+N", Click: func(*mygo.MenuItem, *mygo.Window) { a.NewFile() }},
 		{Label: locales.OpenFileEllipsis(), Accelerator: "CmdOrCtrl+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenFileDialog() }},
 		{Label: locales.OpenFolderEllipsis(), Accelerator: "CmdOrCtrl+Shift+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenFolderDialog() }},
+		{Label: locales.OpenRecentWorkspacesEllipsis(), Accelerator: "CmdOrCtrl+Alt+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.openRecentWorkspaces() }},
+		{Label: locales.OpenRecentFiles(), Submenu: a.recentFilesMenuItems()},
 		mygo.Separator(),
 		{Label: locales.Save(), Accelerator: "CmdOrCtrl+S", Click: func(*mygo.MenuItem, *mygo.Window) { a.SaveActive() }},
 		{Label: locales.SaveAs(), Accelerator: "CmdOrCtrl+Shift+S", Click: func(*mygo.MenuItem, *mygo.Window) { a.SaveAsActive() }},
@@ -52,29 +66,35 @@ func (a *App) menuItems() []*mygo.MenuItem {
 		}},
 		mygo.Separator(),
 		{Label: locales.Snippets(), Submenu: []*mygo.MenuItem{
-			{Label: locales.InsertSnippetEllipsis(), Accelerator: "CmdOrCtrl+Alt+S", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSnippets() }},
+			{Label: locales.InsertSnippetEllipsis(), Accelerator: a.shortcutAccel(shortcutSnippets), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSnippets() }},
 			{Label: locales.SnippetFromSelectionEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSnippetFromSelection() }},
 		}},
 	}
 
+	softWrapItem := &mygo.MenuItem{Label: locales.SoftWrap(), Type: mygo.MenuItemCheckbox, Accelerator: a.shortcutAccel(shortcutSoftWrap), Checked: a.Settings.SoftWrap, Click: func(*mygo.MenuItem, *mygo.Window) {
+		a.setSoftWrap(!a.Settings.SoftWrap)
+	}}
+	a.softWrapItem = softWrapItem
+
 	viewMenu := []*mygo.MenuItem{
-		{Label: locales.ToggleSidebar(), Accelerator: "CmdOrCtrl+B", Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSidebar() }},
-		{Label: locales.ToggleSplit(), Accelerator: "CmdOrCtrl+\\", Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSplit() }},
+		{Label: locales.ToggleSidebar(), Accelerator: a.shortcutAccel(shortcutToggleSidebar), Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSidebar() }},
+		{Label: locales.ToggleSplit(), Accelerator: a.shortcutAccel(shortcutToggleSplit), Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSplit() }},
 		{Label: locales.SplitDirection(), Submenu: []*mygo.MenuItem{
 			{Label: locales.SplitLeftRight(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSplit(false) }},
 			{Label: locales.SplitTopBottom(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSplit(true) }},
 		}},
+		softWrapItem,
 		{Label: locales.Refresh(), Click: func(*mygo.MenuItem, *mygo.Window) { a.refreshTree() }},
 		{Label: locales.FindEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) { a.findActive() }},
 		{Label: locales.ReplaceEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) {
 			if a.diffOpen {
 				return
 			}
-			if tab := a.activeTab(); tab != nil && !tab.preview {
+			if tab := a.activeTab(); tab != nil {
 				tab.state.Run(editor.FindReplace)
 			}
 		}},
-		{Label: locales.SearchInOpenFilesEllipsis(), Accelerator: "CmdOrCtrl+Shift+F", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSearchPanel() }},
+		{Label: locales.SearchInOpenFilesEllipsis(), Accelerator: a.shortcutAccel(shortcutSearchOpenFiles), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSearchPanel() }},
 		{Label: locales.ShowHidden(), Type: mygo.MenuItemCheckbox, Checked: a.Settings.ShowHidden, Click: func(it *mygo.MenuItem, _ *mygo.Window) {
 			a.toggleHidden()
 			it.SetChecked(a.Settings.ShowHidden)
@@ -88,6 +108,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 			{Label: locales.MoreThemesEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
 		}},
 		mygo.Separator(),
+		{Label: locales.ImageSettingsEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openImageSettings() }},
 		{Label: locales.SettingsEllipsis(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
 	}
 
@@ -111,6 +132,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 	// would not open. The rest of the menu keeps the platform roles.
 	appMenu := &mygo.MenuItem{Role: mygo.RoleAppMenu, Submenu: []*mygo.MenuItem{
 		{Label: locales.AboutApp(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openAbout() }},
+		{Label: locales.CheckForUpdates(), Click: func(*mygo.MenuItem, *mygo.Window) { a.checkUpdates() }},
 		{Label: locales.ViewLog(), Disabled: a.LogPath == "", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenLog() }},
 		mygo.Separator(),
 		{Role: mygo.RoleServices},
@@ -141,6 +163,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 	if runtime.GOOS != "darwin" {
 		items = append(items, &mygo.MenuItem{Label: locales.MenuHelp(), Submenu: []*mygo.MenuItem{
 			{Label: locales.AboutApp(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openAbout() }},
+			{Label: locales.CheckForUpdates(), Click: func(*mygo.MenuItem, *mygo.Window) { a.checkUpdates() }},
 			{Label: locales.ViewLog(), Disabled: a.LogPath == "", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenLog() }},
 		}})
 	}

@@ -6,11 +6,36 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/CodeCoreLab/mnote/internal/atomicfile"
 )
 
 const fileName = "settings.json"
+
+// The sidebar's width at first launch and the range its divider may be
+// dragged to, in DIPs. The maximum leaves the editor 440 DIPs in an 800 DIP
+// window.
+const (
+	DefaultSidebarWidth float32 = 240
+	MinSidebarWidth     float32 = 180
+	MaxSidebarWidth     float32 = 360
+)
+
+// ClampSidebarWidth keeps w within the sidebar's range. A missing or
+// nonsensical width takes the default.
+func ClampSidebarWidth(w float32) float32 {
+	if w <= 0 {
+		return DefaultSidebarWidth
+	}
+	if w < MinSidebarWidth {
+		return MinSidebarWidth
+	}
+	if w > MaxSidebarWidth {
+		return MaxSidebarWidth
+	}
+	return w
+}
 
 // Settings is everything Mnote remembers between launches.
 //
@@ -29,7 +54,12 @@ type Settings struct {
 	LineNumbers string `json:"lineNumbers"` // absolute | relative | off
 	TabSize     int    `json:"tabSize"`
 	UseTabs     bool   `json:"useTabs"`
-	ShowGuides  bool   `json:"showGuides"`
+	// IndentDetect indents as the open file's own lines do, leaving TabSize
+	// and UseTabs to the files that have no indentation of their own: a new
+	// or empty file, or one whose lines all start at the left. It is on by
+	// default, as the editors' own detections are.
+	IndentDetect bool `json:"indentDetect"`
+	ShowGuides   bool `json:"showGuides"`
 	// Whitespace says where spaces show as dots and tabs as arrows:
 	// selection | none | all | trailing.
 	Whitespace string `json:"whitespace"`
@@ -47,15 +77,55 @@ type Settings struct {
 	ShowHidden     bool    `json:"showHidden"`
 	RestoreSession bool    `json:"restoreSession"`
 	ConfirmClose   bool    `json:"confirmClose"`
+	// CloseToTray keeps the app running in the system tray when the window
+	// closes. It is mnote's own setting; upstream zpad quits instead.
+	CloseToTray bool `json:"closeToTray"`
+	// PreviewTabs opens a file clicked in the workspace tree as a preview
+	// tab: the next click replaces it, and a double click, an edit or a
+	// save keeps it. Turning it off opens every click for good.
+	PreviewTabs bool `json:"previewTabs"`
 	// KeepUnsaved keeps unsaved content, including untitled documents, in
 	// the user data directory and restores it on the next launch, instead
 	// of asking to save it when the window closes or the app quits.
 	KeepUnsaved bool `json:"keepUnsaved"`
-	// CloseToTray makes closing the window hide it into the tray instead of
-	// quitting, so the app keeps running with its icon. It is on by default;
-	// a user who wants closing to quit turns it off, which is what Mnote did
-	// before the tray existed.
-	CloseToTray bool `json:"closeToTray"`
+
+	// UsageStats sends anonymous installation and platform statistics:
+	// version, OS, architecture and a random install id. It never sends a
+	// file name, path or content. Turning it off stops all uploads.
+	UsageStats bool `json:"usageStats"`
+
+	// ImagePaste turns a paste of a screenshot or a picture file in a
+	// Markdown document into a picture link, instead of leaving the paste
+	// to do nothing. It is on by default, and local: nothing leaves the
+	// machine until ImageStore says ImgURL.
+	ImagePaste bool `json:"imagePaste"`
+	// ImageStore is where a pasted picture goes: "local" for a folder of
+	// this machine, "imgurl" for the ImgURL image host.
+	ImageStore string `json:"imageStore"`
+	// ImageDirMode is the local folder: "app" for Mnote's images folder,
+	// "document" for an images folder beside the document, "custom" for
+	// ImageDir.
+	ImageDirMode string `json:"imageDirMode"`
+	// ImageDir is the folder ImageDirMode "custom" saves in.
+	ImageDir string `json:"imageDir"`
+	// ImageToken is the ImgURL open API token, starting with sk-. It is
+	// kept in this file as it is typed: the file is readable by the user
+	// alone, and the dialog shows it masked.
+	ImageToken string `json:"imageToken"`
+	// ImageAlbumID is the ImgURL album uploads go to, 0 for the default
+	// one.
+	ImageAlbumID int `json:"imageAlbumID"`
+	// ImageCompress asks ImgURL to compress a picture before storing it:
+	// less space on the host, and some loss of quality.
+	ImageCompress bool `json:"imageCompress"`
+	// ImageNoticeShown says the dialog has told the user once where local
+	// pictures go, so the note is not repeated on every paste.
+	ImageNoticeShown bool `json:"imageNoticeShown"`
+
+	// Shortcuts overrides the keys of the app's common actions, keyed by
+	// action id: "markdownPreview" and the like. A missing action keeps its
+	// default; an empty string gives it no key.
+	Shortcuts map[string]string `json:"shortcuts,omitempty"`
 }
 
 // Default returns the settings of a first launch.
@@ -72,22 +142,31 @@ func Default() Settings {
 		LineNumbers: "absolute",
 		TabSize:     4,
 		UseTabs:     false,
-		ShowGuides:  true,
-		Whitespace:  "selection",
-		AutoClose:   true,
-		VimMode:     false,
+		// Follow the file's own indentation when it has one; the settings
+		// above serve the files that have none, new ones included.
+		IndentDetect: true,
+		ShowGuides:   true,
+		Whitespace:   "selection",
+		AutoClose:    true,
+		VimMode:      false,
 
 		DefaultEncoding: "utf-8",
 		DefaultEOL:      "\n",
 		LargeFileMB:     20,
 
 		SidebarOpen:    false,
-		SidebarWidth:   240,
+		SidebarWidth:   DefaultSidebarWidth,
 		ShowHidden:     false,
 		RestoreSession: true,
 		ConfirmClose:   true,
+		CloseToTray:    false,
+		PreviewTabs:    true,
 		KeepUnsaved:    true,
-		CloseToTray:    true,
+		UsageStats:     true,
+
+		ImagePaste:   true,
+		ImageStore:   "local",
+		ImageDirMode: "app",
 	}
 }
 
@@ -182,7 +261,23 @@ func (s *Settings) normalize() {
 	default:
 		s.LargeFileMB = 20
 	}
-	if s.SidebarWidth < 160 || s.SidebarWidth > 480 {
-		s.SidebarWidth = 240
+	switch s.ImageStore {
+	case "local", "imgurl":
+	default:
+		s.ImageStore = "local"
 	}
+	switch s.ImageDirMode {
+	case "app", "document", "custom":
+	default:
+		s.ImageDirMode = "app"
+	}
+	s.ImageDir = strings.TrimSpace(s.ImageDir)
+	if s.ImageDirMode == "custom" && s.ImageDir == "" {
+		s.ImageDirMode = "app"
+	}
+	s.ImageToken = strings.TrimSpace(s.ImageToken)
+	if s.ImageAlbumID < 0 {
+		s.ImageAlbumID = 0
+	}
+	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
 }

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/CodeCoreLab/mnote/internal/atomicfile"
+	"github.com/CodeCoreLab/mnote/internal/settings"
 )
 
 const fileName = "session.json"
@@ -26,6 +27,9 @@ type TabState struct {
 	// bar, by name; "" for none. A tab with a path takes its language from
 	// the file name.
 	Language string `json:"language,omitempty"`
+	// Pinned marks a tab that stays at the left of its pane and ignores
+	// close actions until unpinned.
+	Pinned bool `json:"pinned,omitempty"`
 }
 
 // PaneState is the tabs of one pane and the one chosen.
@@ -53,7 +57,7 @@ func Default() State {
 	return State{
 		SplitWidth:   600,
 		SplitHeight:  500,
-		SidebarWidth: 240,
+		SidebarWidth: settings.DefaultSidebarWidth,
 	}
 }
 
@@ -101,9 +105,7 @@ func (s *State) normalize() {
 	if s.SplitHeight < 120 {
 		s.SplitHeight = 500
 	}
-	if s.SidebarWidth < 120 {
-		s.SidebarWidth = 240
-	}
+	s.SidebarWidth = settings.ClampSidebarWidth(s.SidebarWidth)
 	if s.ActivePane < 0 || s.ActivePane > 1 {
 		s.ActivePane = 0
 	}

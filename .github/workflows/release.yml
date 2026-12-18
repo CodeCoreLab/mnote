@@ -67,6 +67,10 @@ jobs:
           go-version-file: go.mod
       - name: Test on the platform the app ships
         run: go test ./...
+      # The Windows data folder check only compiles on Windows; catch a
+      # break before a tagged build needs it.（上游 0.9.1 新增项同步）
+      - name: Build for Windows
+        run: GOOS=windows GOARCH=amd64 go build ./...
       - name: Build the app and its packages
         run: go tool mygo build -platform darwin/arm64,darwin/amd64
       # 应用内更新已移除（0.1.1），mygo.json 不再有 updates 块，

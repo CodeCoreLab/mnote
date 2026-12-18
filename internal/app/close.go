@@ -49,6 +49,7 @@ func (a *App) onWindowClose(e *mygo.CloseEvent) {
 	if a.quitting || a.sessionEnding {
 		if a.allowClose {
 			a.saveSession()
+			previewImages.clear()
 			return
 		}
 		if a.closePromptOpen {
@@ -60,6 +61,7 @@ func (a *App) onWindowClose(e *mygo.CloseEvent) {
 			unbacked := a.unbackedDirtyDocs()
 			if len(unbacked) == 0 {
 				a.saveSession()
+				previewImages.clear()
 				return
 			}
 			e.PreventDefault()
@@ -68,6 +70,7 @@ func (a *App) onWindowClose(e *mygo.CloseEvent) {
 		}
 		if !a.Settings.ConfirmClose || !a.hasDirty() {
 			a.saveSession()
+			previewImages.clear()
 			return
 		}
 		e.PreventDefault()
@@ -78,30 +81,63 @@ func (a *App) onWindowClose(e *mygo.CloseEvent) {
 	// Closing the window while the app stays in the tray: the same saving as
 	// above, and then the window hides instead of the app quitting. A prompt
 	// that is open, or that opens now, keeps the window where it is.
-	if a.closePromptOpen {
-		e.PreventDefault()
-		return
-	}
-	if a.Settings.KeepUnsaved {
-		// The unsaved text goes to the recovery copies, so it survives the
-		// window and comes back on the next launch.
-		a.flushDrafts()
-		if unbacked := a.unbackedDirtyDocs(); len(unbacked) > 0 {
-			// Files too large for a recovery copy would be lost, so they are
-			// still asked about.
+	if a.Settings.CloseToTray {
+		if a.allowClose {
+			a.closeOrHide(e)
+			return
+		}
+		if a.closePromptOpen {
 			e.PreventDefault()
-			a.requestCloseDocs("window", unbacked)
+			return
+		}
+		if a.Settings.KeepUnsaved {
+			a.flushDrafts()
+			if unbacked := a.unbackedDirtyDocs(); len(unbacked) > 0 {
+				// Files too large for a recovery copy would be lost, so they
+				// are still asked about.
+				e.PreventDefault()
+				a.requestCloseDocs("window", unbacked)
+				return
+			}
+		} else if a.Settings.ConfirmClose && a.hasDirty() {
+			e.PreventDefault()
+			a.requestClose("window")
 			return
 		}
 		a.closeOrHide(e)
 		return
 	}
-	if a.Settings.ConfirmClose && a.hasDirty() {
-		e.PreventDefault()
-		a.requestClose("window")
+
+	if a.allowClose {
+		a.saveSession()
+		previewImages.clear()
 		return
 	}
-	a.closeOrHide(e)
+	if a.closePromptOpen {
+		e.PreventDefault()
+		return
+	}
+	if a.Settings.KeepUnsaved {
+		// The unsaved text stays in the recovery copies, to open again on
+		// the next launch: ask only about oversized files skipped by drafts.
+		a.flushDrafts()
+		unbacked := a.unbackedDirtyDocs()
+		if len(unbacked) == 0 {
+			a.saveSession()
+			previewImages.clear()
+			return
+		}
+		e.PreventDefault()
+		a.requestCloseDocs("window", unbacked)
+		return
+	}
+	if !a.Settings.ConfirmClose || !a.hasDirty() {
+		a.saveSession()
+		previewImages.clear()
+		return
+	}
+	e.PreventDefault()
+	a.requestClose("window")
 }
 
 // closeOrHide ends a close the user started: with the setting on the window
@@ -109,12 +145,11 @@ func (a *App) onWindowClose(e *mygo.CloseEvent) {
 // through, so the app quits when its last window is gone.
 func (a *App) closeOrHide(e *mygo.CloseEvent) {
 	if !a.Settings.CloseToTray {
-		a.saveSession()
 		// Not prevented: the window closes, and OnWindowAllClosed quits.
 		return
 	}
-	e.PreventDefault()
 	a.HideMainWindow()
+	e.PreventDefault()
 }
 
 // BeforeQuit asks to save before the application quits.
@@ -140,6 +175,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 			a.saveDirtySync()
 		}
 		a.saveSession()
+		previewImages.clear()
 		// The session end cannot be canceled, and OnClose must not ask.
 		a.allowClose = true
 		return
@@ -150,6 +186,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 	if a.allowQuit {
 		a.destroyTray()
 		a.saveSession()
+		previewImages.clear()
 		return
 	}
 	if a.closePromptOpen {
@@ -161,6 +198,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 		unbacked := a.unbackedDirtyDocs()
 		if len(unbacked) == 0 {
 			a.saveSession()
+			previewImages.clear()
 			return
 		}
 		e.PreventDefault()
@@ -169,6 +207,7 @@ func (a *App) BeforeQuit(e *mygo.QuitEvent) {
 	}
 	if !a.Settings.ConfirmClose || !a.hasDirty() {
 		a.saveSession()
+		previewImages.clear()
 		return
 	}
 	e.PreventDefault()
@@ -231,15 +270,24 @@ func dirtyDetail(docs []*Document) string {
 	return strings.Join(names, ", ")
 }
 
-// closeTabs closes the tabs of a pane, asking once about the documents
-// among them with unsaved changes.
+// closeTabs closes the unpinned tabs of a pane, asking once about the
+// documents among them with unsaved changes.
 func (a *App) closeTabs(paneIdx int, tabs []*Tab) {
 	if a.busy || len(tabs) == 0 {
 		return
 	}
-	// Snapshot the list: callers pass a slice of the pane's tab array, and
-	// removeTab shifts that array under us, which would skip tabs.
-	tabs = append([]*Tab(nil), tabs...)
+	// Snapshot the closable tabs: callers pass a slice of the pane's tab
+	// array, removeTab shifts that array under us, and pinned tabs stay open.
+	closable := make([]*Tab, 0, len(tabs))
+	for _, tab := range tabs {
+		if !tab.pinned {
+			closable = append(closable, tab)
+		}
+	}
+	if len(closable) == 0 {
+		return
+	}
+	tabs = closable
 	docs := dirtyTabDocs(tabs)
 	if len(docs) == 0 {
 		// Closing from a tab's menu happens during a frame; remove the

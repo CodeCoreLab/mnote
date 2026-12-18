@@ -3,20 +3,26 @@ package app
 
 import (
 	"log"
+	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/draft"
 	"github.com/CodeCoreLab/mnote/internal/files"
+	"github.com/CodeCoreLab/mnote/internal/imgurl"
+	"github.com/CodeCoreLab/mnote/internal/recent"
 	"github.com/CodeCoreLab/mnote/internal/settings"
 	"github.com/CodeCoreLab/mnote/internal/snippets"
+	"github.com/CodeCoreLab/mnote/internal/stats"
 	"github.com/CodeCoreLab/mnote/internal/theme"
 	"github.com/CodeCoreLab/mnote/internal/vim"
 	"github.com/CodeCoreLab/mnote/locales"
@@ -27,13 +33,36 @@ type Tab struct {
 	doc           *Document
 	state         *editor.State
 	pendingScroll *float64
+	// temporary marks a preview tab: a single click in the workspace tree
+	// opens one, the next single click replaces it, and a double click, an
+	// edit, a save or moving it to the other pane keeps it for good.
+	temporary bool
+	// pinned marks a tab locked to the left section of its pane: close
+	// actions skip it until the user unpins it.
+	pinned bool
 	// vim is the tab's modal state while Vim mode is on; nil when it is off
 	// or the tab has not been shown since it was turned on.
 	vim *vim.Session
-	// preview shows the document as rendered Markdown rather than in the
-	// editor; previewScroll keeps its place across that switch.
-	preview       bool
-	previewScroll ui.ScrollState
+	// preview shows the document's editor and rendered Markdown side by side
+	// within the tab: previewSplitPct keeps the left editor's share (0..100),
+	// previewScroll keeps the rendered pane's scroll, previewAnchors maps
+	// top-level Markdown blocks to preview Y offsets for one-way scroll sync,
+	// and previewSyncEditorY remembers the last editor scroll position synced.
+	// tocOpen shows the preview's outline, which tocList scrolls: resting on
+	// the outline button opens it, a click pins it open, and tocHoverAt and
+	// tocLeaveAt time those.
+	preview                bool
+	previewSplitPct        float32
+	previewScroll          ui.ScrollState
+	previewAnchors         []previewSyncAnchor
+	previewSyncEditorY     float64
+	previewSyncInit        bool
+	previewSyncAnchorFrame uint8
+	tocOpen                bool
+	tocPinned              bool
+	tocList                ui.ListState
+	tocHoverAt             time.Time
+	tocLeaveAt             time.Time
 
 	// Cached status bar labels, reused while the buffer version, cursor,
 	// selections and locale stay the same.
@@ -86,10 +115,42 @@ func (p *Pane) activeTab() *Tab {
 	return p.tabs[p.active]
 }
 
+// pinnedCount returns how many tabs in p are pinned. Pinned tabs always form
+// the prefix p.tabs[:pinnedCount()].
+func (p *Pane) pinnedCount() int {
+	n := 0
+	for _, tab := range p.tabs {
+		if tab.pinned {
+			n++
+		}
+	}
+	return n
+}
+
+// normalizePinnedOrder stably moves pinned tabs ahead of unpinned ones while
+// keeping the active tab selected.
+func (p *Pane) normalizePinnedOrder() {
+	chosen := p.activeTab()
+	pinned := make([]*Tab, 0, len(p.tabs))
+	unpinned := make([]*Tab, 0, len(p.tabs))
+	for _, tab := range p.tabs {
+		if tab.pinned {
+			pinned = append(pinned, tab)
+		} else {
+			unpinned = append(unpinned, tab)
+		}
+	}
+	p.tabs = append(pinned, unpinned...)
+	if chosen != nil {
+		p.active = slices.Index(p.tabs, chosen)
+	}
+}
+
 // The sidebar's tabs.
 const (
 	sidebarFiles = iota
 	sidebarWorkspace
+	sidebarHome
 )
 
 // Version is the version the status bar and the About dialog show. main
@@ -120,19 +181,57 @@ type App struct {
 	running bool
 	errMsg  string
 	// customMenuBar draws the application menu's top-level menus in the
-	// window's title bar, as Windows does: the window is created without a
-	// title bar there, and the menus open in native popups. menuBarNames
-	// are their labels, in order, rebuilt with the menu on a language
-	// change.
+	// window's title bar, as Windows and Linux do: the window is created
+	// without a title bar there, and the menus open in native popups.
+	// menuBarNames are their labels, in order, rebuilt with the menu on a
+	// language change.
 	customMenuBar bool
 	menuBarNames  []string
+	// softWrapItem is the View menu's word wrap checkbox, so the status bar
+	// button and the switch in settings can keep the native menu's check
+	// mark in step with the setting without rebuilding the menu.
+	softWrapItem *mygo.MenuItem
+	// checkUpdates runs the update check, from the menu and the toolbar.
+	// It is a field because updater.CheckForUpdates panics when the plugin
+	// is not registered, as in the view tests.
+	checkUpdates func()
+
+	// tray is the icon in the system tray; nil until one is created, or when
+	// it could not be. The rest of the tray's state is kept with the app
+	// because all of it is read from the main thread, as tray clicks are.
+	tray *Tray
+	// winHidden says the app hid the window into the tray. MyGo has no query
+	// for a window's visibility, so the app remembers what it did last.
+	winHidden bool
+	// paused stops the background work the tray menu toggles.
+	paused bool
+	// quitting says the user asked to quit, so closing the window quits
+	// instead of hiding it.
+	quitting bool
+	// sessionEnding says the system is logging out or shutting down, which a
+	// quit cannot refuse.
+	sessionEnding bool
+
+	// usageStats reports anonymous installation statistics in the
+	// background. It is created after the window is ready and never touches
+	// the view; a failure only writes to the log.
+	usageStats *stats.Reporter
 
 	root           string
 	tree           *files.Tree
 	treeState      ui.OutlineState[string]
 	treeSelected   int
 	treeGeneration uint64
+	treeRefreshing bool
 	sidebarTab     int
+	// The Home tab's tree, rooted at the user's home folder: its own
+	// expansion and choice so that it never shares the workspace's.
+	dirRoot       string
+	dirTree       *files.Tree
+	dirState      ui.OutlineState[string]
+	dirSelected   int
+	dirGeneration uint64
+	dirRefreshing bool
 
 	left       Pane
 	right      Pane
@@ -156,15 +255,20 @@ type App struct {
 	// pane's editor. editorRef finds that editor: its element outlives a
 	// tab, so AutoFocus would not take it once one is open, and a handle
 	// focuses it in the frame the flag is set.
-	focusEditor bool
-	editorRef   ui.Handle
-	untitledSeq int
-	busy        bool
-	loading     int
+	focusEditor      bool
+	editorRef        ui.Handle
+	previewCollector *previewAnchorCollector
+	untitledSeq      int
+	busy             bool
+	loading          int
 	// loadingPaths holds the files being read, so that one asked for twice,
 	// as a second instance and the system may, is read and opened once.
-	loadingMu        sync.Mutex
-	loadingPaths     map[string]bool
+	loadingMu    sync.Mutex
+	loadingPaths map[string]bool
+	// pinPending holds the paths a double click asked to keep, whose read
+	// is still on its way: the tab they open is permanent rather than a
+	// preview one.
+	pinPending       map[string]bool
 	externalChecking bool
 	lastDirty        bool
 	pendingOpen      []string
@@ -183,11 +287,51 @@ type App struct {
 	showSettings bool
 	aboutOpen    bool
 	aboutIcon    *ui.Bitmap
+
+	// The image paste dialog and its check of the ImgURL token: the
+	// albums read with it, and the reason the last check failed.
+	imageOpen        bool
+	imageVerifying   bool
+	imageVerifyErr   string
+	imageAlbums      []imgurl.Album
+	imageAlbumsToken string
+	// imagePastes are the pictures pasted whose link is not in the buffer
+	// yet; imageResults and imageAlbumResults carry finished saves,
+	// uploads and token checks back to the main thread, which drains them
+	// as the view builds. imageBusy counts the pictures on their way, for
+	// the status bar.
+	imagePastes       []*imagePaste
+	imageResults      chan imageResult
+	imageAlbumResults chan imageAlbumResult
+	imageBusy         int
+	imageHintShown    bool
+
+	// The shortcut being recorded in the settings, the field that reads
+	// its keys, and the message under its row: an invalid combination or a
+	// note that it replaces an editor default.
+	shortcutCapture   shortcutAction
+	shortcutRecordRef ui.Handle
+	shortcutErr       string
+	shortcutWarn      string
+	shortcutWarnID    shortcutAction
+
+	// The shortcuts resolved from the settings, rebuilt when they change:
+	// by action for lookups, all of them for the editor's key dispatch,
+	// and the app-level ones for the window's per-frame check. The hot
+	// paths compare these, so no shortcut string is parsed per key or per
+	// frame.
+	shortcutIndex      map[shortcutAction]activeShortcut
+	activeShortcuts    []activeShortcut
+	activeAppShortcuts []activeShortcut
 	// appIconPNG is the icon the About dialog decodes, embedded by main.
 	appIconPNG   []byte
 	fontSize     float64
 	lineHeight   float64
 	fontFamilies []string
+	// fontWheel and fontPinch collect a gesture's scrolling or pinching
+	// until it adds up to a whole step of the editor's font size.
+	fontWheel float32
+	fontPinch float32
 	// pendingToasts are the toasts the next frame shows, in order.
 	pendingToasts []ui.Toast
 
@@ -247,6 +391,17 @@ type App struct {
 	snippetsList  ui.ListState
 	snippetsGroup int
 
+	// Recent workspaces and recent files stores, plus workspace switcher modal state.
+	recentWorkspaces      *recent.Store
+	recentFiles           *recent.Store
+	recentWorkspacesOpen  bool
+	recentWorkspacesFocus bool
+	recentWorkspacesQuery string
+	recentWorkspacesRows  []string
+	recentWorkspacesSel   int
+	recentWorkspacesList  ui.ListState
+	recentWorkspacesHome  string
+
 	snippetEditOpen    bool
 	snippetEditGroupID string
 	snippetEditID      string
@@ -287,22 +442,6 @@ type App struct {
 	allowQuit       bool
 	// viewLogged says the window size was logged, once, on the first frame.
 	viewLogged bool
-
-	// tray is the icon in the system tray; nil until one is created, or when
-	// it could not be. The rest of the tray's state is kept with the app
-	// because all of it is read from the main thread, as tray clicks are.
-	tray *Tray
-	// winHidden says the app hid the window into the tray. MyGo has no query
-	// for a window's visibility, so the app remembers what it did last.
-	winHidden bool
-	// paused stops the background work the tray menu toggles.
-	paused bool
-	// quitting says the user asked to quit, so closing the window quits
-	// instead of hiding it.
-	quitting bool
-	// sessionEnding says the system is logging out or shutting down, which a
-	// quit cannot refuse.
-	sessionEnding bool
 }
 
 // New returns an app with saved settings and the directory to save them
@@ -310,22 +449,55 @@ type App struct {
 func New(s settings.Settings, settingsDir string) *App {
 	s.Theme = theme.Normalize(s.Theme)
 	def := theme.Resolve(s.Theme, false)
-	return &App{
-		Settings:      s,
-		SettingsDir:   settingsDir,
-		LogPath:       filepath.Join(settingsDir, LogName),
-		Dark:          def.Dark,
-		treeSelected:  -1,
-		left:          Pane{active: -1},
-		right:         Pane{active: -1},
-		splitWidth:    600,
-		splitHeight:   500,
-		snippetsGroup: -1,
-		snippetsSel:   -1,
-		fontSize:      float64(s.FontSize),
-		lineHeight:    float64(s.LineHeight),
-		loadingPaths:  map[string]bool{},
+	a := &App{
+		Settings:            s,
+		SettingsDir:         settingsDir,
+		LogPath:             filepath.Join(settingsDir, LogName),
+		Dark:                def.Dark,
+		treeSelected:        -1,
+		left:                Pane{active: -1},
+		right:               Pane{active: -1},
+		splitWidth:          600,
+		splitHeight:         500,
+		snippetsGroup:       -1,
+		snippetsSel:         -1,
+		recentWorkspacesSel: -1,
+		fontSize:            float64(s.FontSize),
+		lineHeight:          float64(s.LineHeight),
+		loadingPaths:        map[string]bool{},
+		pinPending:          map[string]bool{},
+		imageResults:        make(chan imageResult, 16),
+		imageAlbumResults:   make(chan imageAlbumResult, 4),
+		checkUpdates:        updater.CheckForUpdates,
 	}
+	a.normalizeShortcuts()
+	a.rebuildShortcutIndex()
+	a.setHomeRoot(homeRoot())
+	return a
+}
+
+// homeRoot is the folder the Home tab starts at: the user's own, or the
+// working directory where no home is known.
+func homeRoot() string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return home
+	}
+	dir, _ := os.Getwd()
+	return dir
+}
+
+// setHomeRoot points the Home tab at root, reading none of it until the
+// tab is shown. An empty root leaves the tab with nothing to show.
+func (a *App) setHomeRoot(root string) {
+	a.dirRoot = root
+	if root == "" {
+		a.dirTree = nil
+	} else {
+		a.dirTree = files.New(root, a.Settings.ShowHidden)
+	}
+	a.dirState = ui.OutlineState[string]{}
+	a.dirSelected = -1
+	a.dirGeneration++
 }
 
 // SetThemeSource applies a theme's appearance to the native window
@@ -361,12 +533,15 @@ func (a *App) Prepare() {
 // Attach remembers the window, installs the menu and takes dropped files.
 func (a *App) Attach(win *mygo.Window) {
 	a.win = win
-	// Windows hides its title bar and draws the menu bar in it; the view
-	// tests build the window without Attach and draw no menu bar unless
-	// they ask for one.
-	a.customMenuBar = runtime.GOOS == "windows"
+	// Windows and Linux hide the system's title bar and draw the menu bar
+	// in it; the view tests build the window without Attach and draw no
+	// menu bar unless they ask for one.
+	a.customMenuBar = DrawsOwnMenuBar(runtime.GOOS)
 	win.OnClose(a.onWindowClose)
-	win.OnFocus(func() { a.checkExternalChanges() })
+	win.OnFocus(func() {
+		a.checkExternalChanges()
+		a.refreshSidebarOnFocus()
+	})
 	win.OnFileDrop(func(e *mygo.FileDropEvent) {
 		a.OpenPaths(e.Paths)
 	})
@@ -574,6 +749,20 @@ func (a *App) addDocument(doc *Document) {
 // addDocumentAt adds doc to a pane, -1 for the active one, sharing the
 // document already open elsewhere.
 func (a *App) addDocumentAt(paneIdx int, doc *Document) {
+	a.addDocumentAtMode(paneIdx, doc, false)
+}
+
+// addPreviewDocumentAt adds doc as a preview tab when preview tabs are on,
+// and as an ordinary one otherwise.
+func (a *App) addPreviewDocumentAt(paneIdx int, doc *Document) {
+	a.addDocumentAtMode(paneIdx, doc, true)
+}
+
+// addDocumentAtMode adds doc to a pane, -1 for the active one, sharing the
+// document already open elsewhere. A preview tab replaces the pane's one
+// preview tab, so browsing files leaves no stack of tabs behind; doc goes
+// in at its place, without the pane emptying and its split collapsing.
+func (a *App) addDocumentAtMode(paneIdx int, doc *Document, preview bool) {
 	a.errMsg = ""
 	if doc.Path != "" {
 		if existing := a.findDocument(doc.Path); existing != nil {
@@ -583,9 +772,22 @@ func (a *App) addDocumentAt(paneIdx int, doc *Document) {
 	if (paneIdx != 0 && paneIdx != 1) || (paneIdx == 1 && !a.split) {
 		paneIdx = a.activePane
 	}
+	preview = preview && a.Settings.PreviewTabs
+	if doc.Path != "" && a.pinPending[doc.Path] {
+		// A double click kept the file, perhaps before its read finished,
+		// as on a large one: it opens for good now.
+		preview = false
+		delete(a.pinPending, doc.Path)
+	}
 	p := a.pane(paneIdx)
 	for i, tab := range p.tabs {
 		if tab.doc == doc {
+			if !preview {
+				a.pinDocument(doc)
+				if doc.Path != "" {
+					a.recordRecentFile(doc.Path)
+				}
+			}
 			p.active = i
 			a.activePane = paneIdx
 			a.focusEditor = true
@@ -593,13 +795,97 @@ func (a *App) addDocumentAt(paneIdx int, doc *Document) {
 			return
 		}
 	}
-	st := &editor.State{Buffer: doc.Buffer, ReadOnly: doc.ReadOnly}
-	p.tabs = append(p.tabs, &Tab{doc: doc, state: st})
+	if !preview {
+		a.pinDocument(doc)
+		if doc.Path != "" {
+			a.recordRecentFile(doc.Path)
+		}
+	}
+	if preview {
+		if i := p.previewTab(); i >= 0 && !p.tabs[i].doc.Buffer.Modified() {
+			a.replacePreviewTab(p, i, doc)
+			p.active = i
+			a.activePane = paneIdx
+			a.revealPane, a.revealDoc = paneIdx, doc.ID
+			a.focusEditor = true
+			a.updateTitle()
+			return
+		}
+	}
+	st := a.newEditorState(doc)
+	p.tabs = append(p.tabs, &Tab{doc: doc, state: st, temporary: preview})
 	p.active = len(p.tabs) - 1
 	a.activePane = paneIdx
 	a.revealPane, a.revealDoc = paneIdx, doc.ID
 	a.focusEditor = true
 	a.updateTitle()
+}
+
+// previewTab returns the index of p's preview tab, or -1 when it has none:
+// a pane keeps at most one.
+func (p *Pane) previewTab() int {
+	for i, tab := range p.tabs {
+		if tab.temporary {
+			return i
+		}
+	}
+	return -1
+}
+
+// replacePreviewTab turns p's tab at i into doc's preview tab, in place, so
+// that the pane never empties and a split it holds does not collapse. The
+// document it showed is forgotten as a closed one is.
+func (a *App) replacePreviewTab(p *Pane, i int, doc *Document) {
+	old := p.tabs[i]
+	p.tabs[i] = &Tab{
+		doc:       doc,
+		state:     a.newEditorState(doc),
+		temporary: true,
+	}
+	a.forgetClosedDocument(old.doc)
+}
+
+// pinDocument makes every tab showing doc permanent, so that a file opened
+// for good is never replaced in either pane.
+func (a *App) pinDocument(doc *Document) {
+	pinned := false
+	for _, p := range []*Pane{&a.left, &a.right} {
+		for _, tab := range p.tabs {
+			if tab.doc == doc && tab.temporary {
+				tab.temporary = false
+				pinned = true
+			}
+		}
+	}
+	if pinned && doc.Path != "" {
+		a.recordRecentFile(doc.Path)
+	}
+}
+
+// pinPath keeps the tabs already showing path, and asks the tab still being
+// read for it to open for good: a double click is answered at once, though
+// a large file arrives a moment later.
+func (a *App) pinPath(path string) {
+	if doc := a.findDocument(path); doc != nil {
+		a.pinDocument(doc)
+		return
+	}
+	a.pinPending[path] = true
+}
+
+// pinModifiedTabs makes a preview tab permanent once it has unsaved edits,
+// so that typing is never lost to the next single click.
+func (a *App) pinModifiedTabs() {
+	for _, p := range []*Pane{&a.left, &a.right} {
+		for _, tab := range p.tabs {
+			if tab.temporary && tab.doc.Buffer.Modified() {
+				tab.temporary = false
+				if tab.doc.Path != "" {
+					a.recordRecentFile(tab.doc.Path)
+				}
+			}
+		}
+	}
 }
 
 func (a *App) newUntitledDocument() *Document {
@@ -631,6 +917,14 @@ func (a *App) removeTab(paneIdx, i int) {
 	if paneIdx == a.activePane {
 		a.focusEditor = true
 	}
+	a.forgetClosedDocument(doc)
+	a.updateTitle()
+}
+
+// forgetClosedDocument releases what the app held for a document no tab
+// shows any more: its search results, its diff and preview state, and its
+// recovery copy when it was the last tab.
+func (a *App) forgetClosedDocument(doc *Document) {
 	a.pruneSearchDocument(doc)
 	a.diffDocumentClosed(doc)
 	a.dropPreviewOptions(doc)
@@ -641,21 +935,30 @@ func (a *App) removeTab(paneIdx, i int) {
 			scheduleLargeDocGC()
 		}
 	}
-	a.updateTitle()
 }
 
-var largeDocGCPending atomic.Bool
+var (
+	largeDocGCRunning   atomic.Bool
+	largeDocGCRequested atomic.Bool
+)
 
-// scheduleLargeDocGC runs a single background garbage collection after a
-// multi-megabyte document closes, so Go's scavenger can return its pages to
-// the operating system promptly without blocking the UI thread.
+// scheduleLargeDocGC reclaims heap and returns idle pages to the operating
+// system shortly after a multi-megabyte document closes or an image-bearing
+// Markdown preview releases its decoded bitmaps. Waiting past the next frame
+// lets the UI engine drop the previous frame's callbacks first, and
+// FreeOSMemory updates OS memory accounting immediately instead of leaving
+// tens or hundreds of megabytes in Go's idle page pool.
 func scheduleLargeDocGC() {
-	if !largeDocGCPending.CompareAndSwap(false, true) {
+	largeDocGCRequested.Store(true)
+	if !largeDocGCRunning.CompareAndSwap(false, true) {
 		return
 	}
 	go func() {
-		defer largeDocGCPending.Store(false)
-		runtime.GC()
+		defer largeDocGCRunning.Store(false)
+		for largeDocGCRequested.Swap(false) {
+			time.Sleep(250 * time.Millisecond)
+			debug.FreeOSMemory()
+		}
 	}()
 }
 
@@ -701,7 +1004,7 @@ func (a *App) ensureSplit() {
 // openInPane opens path as a tab in a pane, sharing the document already
 // open elsewhere.
 func (a *App) openInPane(path string, paneIdx int) {
-	a.openPaths([]string{path}, paneIdx)
+	a.openPaths([]string{path}, paneIdx, false)
 }
 
 // moveTab moves the tab dragged from one pane into the other, at the end,
@@ -735,6 +1038,82 @@ func (a *App) dropTabAt(d paneDrag, pane, to int) {
 	}
 }
 
+// setTabPinned pins or unpins tab i of paneIdx, moving it to the end of the
+// pinned section or the start of the unpinned section while keeping the active
+// tab selected. Pinning a preview tab also makes it permanent.
+func (a *App) setTabPinned(paneIdx, i int, pinned bool) {
+	p := a.pane(paneIdx)
+	if i < 0 || i >= len(p.tabs) {
+		return
+	}
+	tab := p.tabs[i]
+	if tab.pinned == pinned {
+		return
+	}
+	chosen := p.activeTab()
+	wasTemporary := tab.temporary
+	tab.pinned = pinned
+	if pinned {
+		tab.temporary = false
+	}
+	p.tabs = slices.Delete(p.tabs, i, i+1)
+	pos := p.pinnedCount()
+	p.tabs = slices.Insert(p.tabs, pos, tab)
+	if chosen != nil {
+		p.active = slices.Index(p.tabs, chosen)
+	}
+	if pinned && wasTemporary && tab.doc.Path != "" {
+		a.recordRecentFile(tab.doc.Path)
+	}
+	a.revealPane, a.revealDoc = paneIdx, tab.doc.ID
+	a.saveSession()
+	a.update()
+}
+
+func (a *App) setTabPinnedByPointer(paneIdx int, target *Tab, pinned bool) {
+	p := a.pane(paneIdx)
+	for i, tab := range p.tabs {
+		if tab == target {
+			a.setTabPinned(paneIdx, i, pinned)
+			return
+		}
+	}
+}
+
+// dragTabSource returns the tab carried by d, or nil if d is not a tab drag or
+// the tab is no longer in its source pane.
+func (a *App) dragTabSource(d paneDrag) *Tab {
+	if d.kind != dragTab || d.pane < 0 || d.pane > 1 {
+		return nil
+	}
+	for _, tab := range a.pane(d.pane).tabs {
+		if tab.doc.ID == d.id {
+			return tab
+		}
+	}
+	return nil
+}
+
+// clampTabDrop constrains a drop index to the pinned or unpinned section of
+// dstPane; a negative index targets the end of that section.
+func (a *App) clampTabDrop(pinned bool, dstPane, to int) int {
+	dst := a.pane(dstPane)
+	p := dst.pinnedCount()
+	if pinned {
+		if to < 0 || to > p {
+			return p
+		}
+		return to
+	}
+	if to < 0 || to > len(dst.tabs) {
+		return len(dst.tabs)
+	}
+	if to < p {
+		return p
+	}
+	return to
+}
+
 // moveTabAt moves a pane's tab to index to of a pane, -1 for the end:
 // within one pane that reorders its tabs, which needs to, and across the
 // two that moves the tab there, or shows the copy the target already has.
@@ -759,9 +1138,10 @@ func (a *App) moveTabAt(srcPane, idx, dstPane, to int) {
 		return
 	}
 	tab := src.tabs[idx]
-	if to < 0 || to > len(dst.tabs) {
-		to = len(dst.tabs)
-	}
+	to = a.clampTabDrop(tab.pinned, dstPane, to)
+	// A tab the user moved is theirs: it no longer makes way for the next
+	// single click in its new pane.
+	tab.temporary = false
 	target := -1
 	for i, other := range dst.tabs {
 		if other.doc == tab.doc {
@@ -783,6 +1163,13 @@ func (a *App) moveTabAt(srcPane, idx, dstPane, to int) {
 	if target < 0 {
 		dst.tabs = slices.Insert(dst.tabs, to, tab)
 		target = to
+	} else if tab.pinned && !dst.tabs[target].pinned {
+		other := dst.tabs[target]
+		other.pinned = true
+		other.temporary = false
+		dst.tabs = slices.Delete(dst.tabs, target, target+1)
+		target = dst.pinnedCount()
+		dst.tabs = slices.Insert(dst.tabs, target, other)
 	}
 	dst.active = target
 	a.activePane = dstPane
@@ -807,14 +1194,12 @@ func (a *App) reorderTab(paneIdx, idx, to int) {
 	if to < 0 {
 		return
 	}
-	if to > len(p.tabs) {
-		to = len(p.tabs)
-	}
+	tab, chosen := p.tabs[idx], p.activeTab()
+	to = a.clampTabDrop(tab.pinned, paneIdx, to)
 	// Dropped where it is, or right after itself, the tab stays.
 	if to == idx || to == idx+1 {
 		return
 	}
-	tab, chosen := p.tabs[idx], p.activeTab()
 	tabs := slices.Delete(p.tabs, idx, idx+1)
 	if to > idx {
 		to--
@@ -854,7 +1239,7 @@ func (a *App) copyTabIndex(srcPane, idx, dstPane int) {
 	if target < 0 {
 		dst.tabs = append(dst.tabs, &Tab{
 			doc:   tab.doc,
-			state: &editor.State{Buffer: tab.doc.Buffer, ReadOnly: tab.doc.ReadOnly},
+			state: a.newEditorState(tab.doc),
 		})
 		target = len(dst.tabs) - 1
 	}
@@ -890,7 +1275,7 @@ func (a *App) openSplit(vertical bool) {
 			if !found {
 				a.right.tabs = append(a.right.tabs, &Tab{
 					doc:   tab.doc,
-					state: &editor.State{Buffer: tab.doc.Buffer, ReadOnly: tab.doc.ReadOnly},
+					state: a.newEditorState(tab.doc),
 				})
 				a.right.active = len(a.right.tabs) - 1
 			}
@@ -904,24 +1289,33 @@ func (a *App) openSplit(vertical bool) {
 }
 
 // closeSplit merges the second pane into the first, keeping the tabs only
-// it had.
+// it had and preserving pinned state.
 func (a *App) closeSplit() {
 	if !a.split {
 		return
 	}
+	chosen := a.left.activeTab()
 	for _, rt := range a.right.tabs {
-		duplicate := false
+		var existing *Tab
 		for _, lt := range a.left.tabs {
 			if lt.doc == rt.doc {
-				duplicate = true
+				existing = lt
 				break
 			}
 		}
-		if !duplicate {
-			a.left.tabs = append(a.left.tabs, rt)
+		if existing != nil {
+			if rt.pinned && !existing.pinned {
+				existing.pinned = true
+				existing.temporary = false
+			}
+			continue
 		}
+		a.left.tabs = append(a.left.tabs, rt)
 	}
-	if a.left.active < 0 && len(a.left.tabs) > 0 {
+	a.left.normalizePinnedOrder()
+	if chosen != nil {
+		a.left.active = slices.Index(a.left.tabs, chosen)
+	} else if a.left.active < 0 && len(a.left.tabs) > 0 {
 		a.left.active = 0
 	}
 	a.right = Pane{active: -1}
@@ -975,8 +1369,10 @@ func (a *App) setWorkspace(root string) {
 	a.treeGeneration++
 	a.sidebarTab = sidebarWorkspace
 	a.Settings.SidebarOpen = true
+	a.recordRecentWorkspace(root)
 	a.saveSettings()
 	a.saveSession()
+	a.updateTitle()
 	a.update()
 }
 
@@ -993,21 +1389,35 @@ func (a *App) closeWorkspace() {
 		a.sidebarTab = sidebarFiles
 	}
 	a.saveSession()
+	a.updateTitle()
 	a.update()
 }
 
 func (a *App) toggleSidebar() {
 	a.Settings.SidebarOpen = !a.Settings.SidebarOpen
+	if a.Settings.SidebarOpen {
+		a.refreshSidebarOnFocus()
+	}
 	a.saveSettings()
 	a.saveSession()
 	a.update()
 }
 
 func (a *App) refreshTree() {
+	a.refreshTrees()
+	a.update()
+}
+
+// refreshTrees forgets what both sidebar trees read, so that their next
+// frames show the files as they are now.
+func (a *App) refreshTrees() {
 	if a.tree != nil {
 		a.tree.Refresh()
 		a.treeGeneration++
-		a.update()
+	}
+	if a.dirTree != nil {
+		a.dirTree.Refresh()
+		a.dirGeneration++
 	}
 }
 
@@ -1017,8 +1427,42 @@ func (a *App) toggleHidden() {
 		a.tree.SetShowHidden(a.Settings.ShowHidden)
 		a.treeGeneration++
 	}
+	if a.dirTree != nil {
+		a.dirTree.SetShowHidden(a.Settings.ShowHidden)
+		a.dirGeneration++
+	}
 	a.saveSettings()
 	a.update()
+}
+
+// setSoftWrap turns the global word wrap setting on or off, as the switch in
+// settings does, and saves it. Every tab's editor state follows on the next
+// frame, so a shortcut, the View menu and the status bar button all share the
+// one setting.
+func (a *App) setSoftWrap(on bool) {
+	if a.Settings.SoftWrap == on {
+		return
+	}
+	a.Settings.SoftWrap = on
+	a.syncSoftWrapMenu()
+	a.saveSettings()
+	a.update()
+}
+
+// syncSoftWrapMenu keeps the View menu's check mark on the setting, whichever
+// control changed it: the menu itself, the status bar button or the switch in
+// settings. Windows rebuilds its menus when one opens, but the native menu bar
+// macOS keeps installed needs this.
+func (a *App) syncSoftWrapMenu() {
+	if a.softWrapItem != nil {
+		a.softWrapItem.SetChecked(a.Settings.SoftWrap)
+	}
+}
+
+// softWrapShortcut is the View menu's key for word wrap, as tooltips write
+// it.
+func (a *App) softWrapShortcut() string {
+	return a.shortcutDisplay(shortcutSoftWrap)
 }
 
 // setThemeID switches to the theme id, saves it and redraws. An unknown id

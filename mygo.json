@@ -1,14 +1,18 @@
 {
   "name": "Mnote",
   "identifier": "com.codecorelab.mnote",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "out": "build",
   "resourcesExclude": [
-    "icon.png"
+    "icon.png",
+    "icon-window.png"
   ],
   "i18n": {
     "dir": "locales",
     "source": "en"
+  },
+  "macos": {
+    "icon": "assets/AppIcon.icns"
   },
   "linux": {
     "maintainer": "Mnote <mnote@codecorelab.local>",

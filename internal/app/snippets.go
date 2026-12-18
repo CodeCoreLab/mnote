@@ -61,7 +61,8 @@ func (a *App) showSnippets() bool {
 // that a second panel does not stack on it.
 func (a *App) panelOpen() bool {
 	return a.showSettings || a.aboutOpen || a.renameOpen || a.createOpen ||
-		a.searchOpen || a.snippetEditOpen || a.groupEditOpen || a.diffOpen
+		a.searchOpen || a.snippetEditOpen || a.groupEditOpen || a.diffOpen ||
+		a.recentWorkspacesOpen
 }
 
 // closeSnippets hides the panel and forgets the query. The rows go with
@@ -263,8 +264,6 @@ func (a *App) snippetTarget() (*Tab, string) {
 	switch {
 	case tab == nil:
 		return nil, locales.SnippetNoTab()
-	case tab.preview:
-		return nil, locales.SnippetNoPreview()
 	case tab.doc.ReadOnly:
 		return nil, locales.SnippetReadOnly()
 	}
@@ -381,7 +380,7 @@ func snippetSelection(tab *Tab) string {
 // empty, and one within the size the store allows.
 func (a *App) selectionForSnippet() (string, bool) {
 	tab := a.activeTab()
-	if tab == nil || tab.preview || tab.doc.ReadOnly {
+	if tab == nil || tab.doc.ReadOnly {
 		return "", false
 	}
 	text := snippetSelection(tab)
@@ -431,7 +430,7 @@ func (a *App) newSnippetGroupID() string {
 // selected in the active tab.
 func (a *App) openSnippetFromSelection() {
 	tab := a.activeTab()
-	if tab == nil || tab.preview || tab.doc.ReadOnly {
+	if tab == nil || tab.doc.ReadOnly {
 		return
 	}
 	text := snippetSelection(tab)
