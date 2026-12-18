@@ -134,10 +134,6 @@ var updateLabels = []string{
 // or on the toolbar. Both tests assert the absence by the label text, since
 // the locale key is gone too — a later edit that brings either back would
 // reintroduce the text and fail here.
-var updateLabels = []string{
-	"检查更新", "检查更新…",
-	"Check for Updates", "Check for Updates…",
-}
 
 func TestNoCheckForUpdatesMenuEntry(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())

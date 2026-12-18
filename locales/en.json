@@ -789,5 +789,16 @@
         "example": "5"
       }
     }
-  }
+  },
+  "showMainWindow": "Show Main Window",
+  "pauseMonitoring": "Pause Monitoring",
+  "resumeMonitoring": "Resume Monitoring",
+  "openAtLogin": "Open at Login",
+  "openAtLoginFailed": "Could not change Open at Login",
+  "openAtLoginNotApplied": "The change did not take effect; a security policy may block it",
+  "showLog": "Show Log",
+  "logDisabled": "Logging is off (MNOTE_LOG=off)",
+  "trayFailed": "Could not create the tray icon",
+  "closeToTray": "Close to Tray",
+  "closeToTrayDescription": "Closing the window keeps the app running in the tray"
 }

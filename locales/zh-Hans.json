@@ -558,5 +558,16 @@
         "example": "5"
       }
     }
-  }
+  },
+  "showMainWindow": "显示主窗口",
+  "pauseMonitoring": "暂停监控",
+  "resumeMonitoring": "恢复监控",
+  "openAtLogin": "开机自启",
+  "openAtLoginFailed": "开机自启设置失败",
+  "openAtLoginNotApplied": "设置未生效，可能被安全策略拦截",
+  "showLog": "查看日志",
+  "logDisabled": "日志已关闭（MNOTE_LOG=off）",
+  "trayFailed": "托盘图标创建失败",
+  "closeToTray": "关闭窗口时收进托盘",
+  "closeToTrayDescription": "关闭窗口后应用继续在托盘中运行"
 }

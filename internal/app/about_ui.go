@@ -3,9 +3,7 @@ package app
 import (
 	"log"
 	"os"
-	"strings"
 
-	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/CodeCoreLab/mnote/locales"
 )
@@ -14,25 +12,10 @@ import (
 // screen because it names the terms rather than pointing anywhere.
 const aboutRepoURL = "https://github.com/CodeCoreLab/mnote"
 
-// aboutLocalized picks between the Chinese and English page of the site, so
-// each link lands in the reader's language like the rest of the dialog.
-func aboutLocalized(zh, en string) string {
-	if strings.HasPrefix(i18n.Locale(), "zh") {
-		return zh
-	}
-	return en
-}
+// aboutIconMaxSide caps the About dialog icon's longer side, in DIPs. The
+// source icon is 1024 pixels; the dialog shows a much smaller mark.
+const aboutIconMaxSide = 96
 
-// aboutSiteLink is the app's own site in the interface language; the Chinese
-// site sits at the root, the English one under /en/.
-func aboutSiteLink() string {
-	return aboutLocalized(aboutSiteZhURL, aboutSiteURL)
-}
-
-// aboutPrivacyLink is the privacy policy in the interface language.
-func aboutPrivacyLink() string {
-	return aboutLocalized(aboutPrivacyZhURL, aboutPrivacyURL)
-}
 
 // loadAboutIcon decodes the icon the binary embeds once, for the About
 // dialog. Without one, as in tests, the dialog keeps the letter mark.
@@ -116,11 +99,7 @@ func (a *App) aboutModal(c *ui.Context, t *ui.Theme) {
 			// rest of the panel, and it wraps rather than overflows if a
 			// translation runs long.
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Wrap().Children(func() {
-				ui.Link(c, locales.AboutWebsite(), aboutSiteLink()).FontSize(12)
-				aboutFooterDot(c, t)
-				ui.Link(c, locales.AboutPrivacy(), aboutPrivacyLink()).FontSize(12)
-				aboutFooterDot(c, t)
-				ui.Link(c, locales.AboutFeedback(), aboutFeedbackURL).FontSize(12)
+				ui.Link(c, locales.AboutRepository(), "github.com/CodeCoreLab/mnote").FontSize(12)
 			})
 		})
 	})

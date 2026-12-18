@@ -4603,3 +4603,85 @@ func RecentWorkspacesCount(count int) string { return In(i18n.Locale()).RecentWo
 func (msgs Messages) RecentWorkspacesCount(count int) string {
 	return Catalog.Format(msgs.locale, "recentWorkspacesCount", map[string]any{"count": count})
 }
+
+// TrayFailed says "Could not create the tray icon"
+// in the language the app shows.
+func TrayFailed() string { return In(i18n.Locale()).TrayFailed() }
+
+// TrayFailed says "Could not create the tray icon"
+// in the language of msgs.
+func (msgs Messages) TrayFailed() string {
+	return Catalog.Format(msgs.locale, "trayFailed", nil)
+}
+// ShowMainWindow says "Show Main Window"
+// in the language the app shows.
+func ShowMainWindow() string { return In(i18n.Locale()).ShowMainWindow() }
+
+// ShowMainWindow says "Show Main Window"
+// in the language of msgs.
+func (msgs Messages) ShowMainWindow() string {
+	return Catalog.Format(msgs.locale, "showMainWindow", nil)
+}
+// ShowLog says "Show Log"
+// in the language the app shows.
+func ShowLog() string { return In(i18n.Locale()).ShowLog() }
+
+// ShowLog says "Show Log"
+// in the language of msgs.
+func (msgs Messages) ShowLog() string {
+	return Catalog.Format(msgs.locale, "showLog", nil)
+}
+// OpenAtLogin says "Open at Login"
+// in the language the app shows.
+func OpenAtLogin() string { return In(i18n.Locale()).OpenAtLogin() }
+
+// OpenAtLogin says "Open at Login"
+// in the language of msgs.
+func (msgs Messages) OpenAtLogin() string {
+	return Catalog.Format(msgs.locale, "openAtLogin", nil)
+}
+// OpenAtLoginFailed says "Could not change Open at Login"
+// in the language the app shows.
+func OpenAtLoginFailed() string { return In(i18n.Locale()).OpenAtLoginFailed() }
+
+// OpenAtLoginFailed says "Could not change Open at Login"
+// in the language of msgs.
+func (msgs Messages) OpenAtLoginFailed() string {
+	return Catalog.Format(msgs.locale, "openAtLoginFailed", nil)
+}
+// OpenAtLoginNotApplied says "The change did not take effect; a security policy may block it"
+// in the language the app shows.
+func OpenAtLoginNotApplied() string { return In(i18n.Locale()).OpenAtLoginNotApplied() }
+
+// OpenAtLoginNotApplied says "The change did not take effect; a security policy may block it"
+// in the language of msgs.
+func (msgs Messages) OpenAtLoginNotApplied() string {
+	return Catalog.Format(msgs.locale, "openAtLoginNotApplied", nil)
+}
+// PauseMonitoring says "Pause Monitoring"
+// in the language the app shows.
+func PauseMonitoring() string { return In(i18n.Locale()).PauseMonitoring() }
+
+// PauseMonitoring says "Pause Monitoring"
+// in the language of msgs.
+func (msgs Messages) PauseMonitoring() string {
+	return Catalog.Format(msgs.locale, "pauseMonitoring", nil)
+}
+// ResumeMonitoring says "Resume Monitoring"
+// in the language the app shows.
+func ResumeMonitoring() string { return In(i18n.Locale()).ResumeMonitoring() }
+
+// ResumeMonitoring says "Resume Monitoring"
+// in the language of msgs.
+func (msgs Messages) ResumeMonitoring() string {
+	return Catalog.Format(msgs.locale, "resumeMonitoring", nil)
+}
+// LogDisabled says "Logging is off (MNOTE_LOG=off)"
+// in the language the app shows.
+func LogDisabled() string { return In(i18n.Locale()).LogDisabled() }
+
+// LogDisabled says "Logging is off (MNOTE_LOG=off)"
+// in the language of msgs.
+func (msgs Messages) LogDisabled() string {
+	return Catalog.Format(msgs.locale, "logDisabled", nil)
+}
