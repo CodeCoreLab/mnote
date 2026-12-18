@@ -165,7 +165,7 @@ func TestSamePathCaseSensitivity(t *testing.T) {
 	if !samePathFor("darwin", "/Users/Alice/Mnote", "/users/alice/mnote") {
 		t.Fatal("darwin should compare paths case-insensitively")
 	}
-	if !samePathFor("windows", `C:\Users\Alice\Mnote`, `c:\users\alice\zpad`) {
+	if !samePathFor("windows", `C:\Users\Alice\Mnote`, `c:\users\alice\mnote`) {
 		t.Fatal("windows should compare paths case-insensitively")
 	}
 	if samePathFor("linux", "/home/Alice/Mnote", "/home/alice/mnote") {
