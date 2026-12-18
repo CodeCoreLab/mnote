@@ -131,10 +131,10 @@ func TestStoreCorruptFileBackedUp(t *testing.T) {
 
 func TestFilterAndShortPath(t *testing.T) {
 	home := filepath.Join(string(filepath.Separator), "Users", "alice")
-	p1 := filepath.Join(home, "Projects", "zpad")
+	p1 := filepath.Join(home, "Projects", "mnote")
 	p2 := filepath.Join(string(filepath.Separator), "opt", "data")
 
-	if got := ShortPath(p1, home); got != filepath.Join("~", "Projects", "zpad") {
+	if got := ShortPath(p1, home); got != filepath.Join("~", "Projects", "mnote") {
 		t.Fatalf("ShortPath(%q) = %q", p1, got)
 	}
 	if got := ShortPath(home, home); got != "~" {
