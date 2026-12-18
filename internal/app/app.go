@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/CodeCoreLab/mnote/internal/draft"
@@ -191,10 +190,6 @@ type App struct {
 	// button and the switch in settings can keep the native menu's check
 	// mark in step with the setting without rebuilding the menu.
 	softWrapItem *mygo.MenuItem
-	// checkUpdates runs the update check, from the menu and the toolbar.
-	// It is a field because updater.CheckForUpdates panics when the plugin
-	// is not registered, as in the view tests.
-	checkUpdates func()
 
 	// tray is the icon in the system tray; nil until one is created, or when
 	// it could not be. The rest of the tray's state is kept with the app
@@ -468,7 +463,6 @@ func New(s settings.Settings, settingsDir string) *App {
 		pinPending:          map[string]bool{},
 		imageResults:        make(chan imageResult, 16),
 		imageAlbumResults:   make(chan imageAlbumResult, 4),
-		checkUpdates:        updater.CheckForUpdates,
 	}
 	a.normalizeShortcuts()
 	a.rebuildShortcutIndex()
