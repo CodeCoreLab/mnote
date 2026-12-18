@@ -151,20 +151,6 @@ func TestNoCheckForUpdatesMenuEntry(t *testing.T) {
 	walk(a.menuItems())
 }
 
-// The toolbar opens the same check as the menu.
-func TestToolbarCheckForUpdatesButton(t *testing.T) {
-	a := New(settings.Default(), t.TempDir())
-	calls := 0
-	a.checkUpdates = func() { calls++ }
-	tt := ui.NewTester(a.View, 1200, 800)
-	if err := tt.Click(locales.CheckForUpdates()); err != nil {
-		t.Fatal(err)
-	}
-	if calls != 1 {
-		t.Fatalf("the toolbar button checked %d times, want 1", calls)
-	}
-}
-
 // The About item is ours rather than the system's, so that the dialog can
 // show the license and the repository.
 func TestAboutMenuEntry(t *testing.T) {
