@@ -97,7 +97,7 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         VERSION: ${{ steps.ver.outputs.version }}
-      run: "set -euo pipefail\nTAG=\"v$VERSION\"\nif ! gh release view \"$TAG\" --repo \"$GITHUB_REPOSITORY\" >/dev/null 2>&1; then\n  gh release create \"$TAG\" --target \"${{ github.sha }}\" --repo \"$GITHUB_REPOSITORY\" --title \"$TAG\" --notes \"星码台自动更新版本 $VERSION\" --latest\nfi\nfor d in cross-packages/mnote-linux; do\n  ls -lh \"$d\"\ndone\ngh release upload \"$TAG\" cross-packages/mnote-macos/*.dmg cross-packages/mnote-linux/*.deb --clobber --repo \"$GITHUB_REPOSITORY\"\ncd release-out\ngh release upload \"$TAG\" \"mnote-$VERSION-setup.exe\" \"mnote-$VERSION-win-x64.zip\" update.json update.json.sig SHA256SUMS.txt --clobber --repo \"$GITHUB_REPOSITORY\"\necho \"Published release $TAG (windows + macos + linux)\""
+      run: "set -euo pipefail\nTAG=\"v$VERSION\"\nif ! gh release view \"$TAG\" --repo \"$GITHUB_REPOSITORY\" >/dev/null 2>&1; then\n  gh release create \"$TAG\" --target \"${{ github.sha }}\" --repo \"$GITHUB_REPOSITORY\" --title \"$TAG\" --notes \"星码台自动更新版本 $VERSION\" --latest\nfi\nfor d in cross-packages/mnote-linux; do\n  ls -lh \"$d\"\ndone\ngh release upload \"$TAG\" cross-packages/mnote-linux/*.deb --clobber --repo \"$GITHUB_REPOSITORY\"\ncd release-out\ngh release upload \"$TAG\" \"mnote-$VERSION-setup.exe\" \"mnote-$VERSION-win-x64.zip\" update.json update.json.sig SHA256SUMS.txt --clobber --repo \"$GITHUB_REPOSITORY\"\necho \"Published release $TAG (windows + linux)\""
     name: Build Windows installer (GitHub hosted runner)
     needs:
     - linux
