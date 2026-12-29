@@ -1,8 +1,8 @@
 name: autoupdate-release
 
-# 独立自动更新发布流：Windows 签名安装包 + macOS dmg + Linux deb 全部在 GitHub runner 编译。
+# 独立自动更新发布流：Windows 签名安装包 + Linux deb 全部在 ubuntu-latest 编译（macOS dmg 暂不随本流程产出）。
 # - dry_run=true（默认）：只编译、打包、校验产物，不读签名私钥、不写 Release。
-# - 推 v* tag，或 workflow_dispatch 设 dry_run=false：签名并发布 GitHub Release（三平台产物齐全）。
+# - 推 v* tag，或 workflow_dispatch 设 dry_run=false：签名并发布 GitHub Release（Windows 安装包 + 便携 zip + 源码 + Linux deb）。
 on:
   workflow_dispatch:
     inputs:
@@ -97,31 +97,10 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         VERSION: ${{ steps.ver.outputs.version }}
-      run: "set -euo pipefail\nTAG=\"v$VERSION\"\nif ! gh release view \"$TAG\" --repo \"$GITHUB_REPOSITORY\" >/dev/null 2>&1; then\n  gh release create \"$TAG\" --target \"${{ github.sha }}\" --repo \"$GITHUB_REPOSITORY\" --title \"$TAG\" --notes \"星码台自动更新版本 $VERSION\" --latest\nfi\nfor d in cross-packages/mnote-macos cross-packages/mnote-linux; do\n  ls -lh \"$d\"\ndone\ngh release upload \"$TAG\" cross-packages/mnote-macos/*.dmg cross-packages/mnote-linux/*.deb --clobber --repo \"$GITHUB_REPOSITORY\"\ncd release-out\ngh release upload \"$TAG\" \"mnote-$VERSION-setup.exe\" \"mnote-$VERSION-win-x64.zip\" update.json update.json.sig SHA256SUMS.txt --clobber --repo \"$GITHUB_REPOSITORY\"\necho \"Published release $TAG (windows + macos + linux)\""
+      run: "set -euo pipefail\nTAG=\"v$VERSION\"\nif ! gh release view \"$TAG\" --repo \"$GITHUB_REPOSITORY\" >/dev/null 2>&1; then\n  gh release create \"$TAG\" --target \"${{ github.sha }}\" --repo \"$GITHUB_REPOSITORY\" --title \"$TAG\" --notes \"星码台自动更新版本 $VERSION\" --latest\nfi\nfor d in cross-packages/mnote-linux; do\n  ls -lh \"$d\"\ndone\ngh release upload \"$TAG\" cross-packages/mnote-macos/*.dmg cross-packages/mnote-linux/*.deb --clobber --repo \"$GITHUB_REPOSITORY\"\ncd release-out\ngh release upload \"$TAG\" \"mnote-$VERSION-setup.exe\" \"mnote-$VERSION-win-x64.zip\" update.json update.json.sig SHA256SUMS.txt --clobber --repo \"$GITHUB_REPOSITORY\"\necho \"Published release $TAG (windows + macos + linux)\""
     name: Build Windows installer (GitHub hosted runner)
     needs:
-    - macos
     - linux
-  macos:
-    name: Build macOS packages (GitHub hosted runner)
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-go@v5
-      with:
-        go-version-file: go.mod
-    - name: Build macOS dmg
-      run: go tool mygo build -platform darwin/arm64,darwin/amd64
-    - name: Collect macOS packages
-      shell: bash
-      run: "mkdir -p mac-out\nv=$(python3 -c \"import json;print(json.load(open('mygo.json'))['version'])\")\nfor arch in arm64 amd64; do\n  f=$(find build -name \"*${arch}*.dmg\" ! -name '*.delta' | head -1)\n  [ -n \"$f\" ] || { echo \"::error::missing macOS dmg for $arch\"; exit 1; }\n  cp \"$f\" \"mac-out/mnote-${v}-${arch}.dmg\"\ndone\nls -lh mac-out"
-    - uses: actions/upload-artifact@v4
-      with:
-        name: mnote-macos
-        path: mac-out/*.dmg
-        if-no-files-found: error
-        retention-days: 7
   linux:
     name: Build Linux packages (GitHub hosted runner)
     runs-on: ubuntu-latest
