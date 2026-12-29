@@ -1,0 +1,185 @@
+name: autoupdate-release
+
+# Mnote 独立自动更新发布流（GitHub windows-latest 完成全部构建与打包）。
+# 使用仓库既定 mygo 构建（windows/amd64 目标），取其产物目录作为 payload，
+# 外层套星码台统一签名自动更新安装包（StarCodeDevUpdater.exe + update.json 清单）。
+# - dry_run=true（默认）：不读私钥、不写 Release
+# - 推 v* tag 或 workflow_dispatch 设 dry_run=false：签名并发布 Release
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只构建并校验产物，不上传 Release、不使用签名私钥'
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autoupdate-release-mnote-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TOOL_ID: 'mnote'
+      TOOL_NAME: 'Mnote 文本编辑器'
+      REPOSITORY: 'CodeCoreLab/mnote'
+      ASSET_PREFIX: 'mnote'
+      PUBLIC_KEY: 'XGzfs/Db2O8IFc1pTfxR76oXvY+M5UmATtEO1kPKgOk='
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: CodeCoreLab/starcodedev-updater
+          ref: '8ad3029218ee88b0223c68dc2e09073d61cf6c63'
+          path: updater-toolkit
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install signing helper dependency
+        run: python -m pip install cryptography==46.0.3
+
+      - name: Resolve and assert version (mygo.json)
+        id: ver
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cfg = Get-Content mygo.json -Raw | ConvertFrom-Json
+          $version = $cfg.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "mygo.json version invalid: $version" }
+          if ($env:EVENT_NAME -eq 'push') {
+            $tagVer = $env:REF_NAME -replace '^v', ''
+            if ($tagVer -ne $version) { throw "tag $env:REF_NAME != mygo.json version $version" }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Mnote version $version"
+
+      - name: Build Windows payload via mygo
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CGO_ENABLED = '0'
+          go mod download
+          if ($LASTEXITCODE -ne 0) { throw 'go mod download failed' }
+          go tool mygo build -platform windows/amd64
+          if ($LASTEXITCODE -ne 0) { throw 'mygo build failed' }
+          $buildDir = 'build/windows-amd64'
+          if (-not (Test-Path "$buildDir/Mnote.exe")) {
+            Write-Host '--- build tree ---'
+            Get-ChildItem build -Recurse -Depth 3 | Select-Object FullName | Format-Table | Out-String | Write-Host
+            throw "missing $buildDir/Mnote.exe"
+          }
+          New-Item -ItemType Directory -Force -Path payload | Out-Null
+          Get-ChildItem $buildDir -Force | Where-Object {
+            $_.Name -notin @('.mygo-files', 'install.ps1') -and
+            $_.Name -notlike 'mnote-setup-*' -and
+            $_.Name -notlike 'update-*.json' -and
+            $_.Name -notlike '*.delta' -and
+            $_.Name -notlike '*.tar.gz'
+          } | ForEach-Object { Copy-Item $_.FullName payload/ -Recurse -Force }
+          Write-Host '--- payload ---'
+          Get-ChildItem payload -Recurse | Select-Object FullName, Length | Format-Table | Out-String | Write-Host
+
+      - name: Package installer, portable zip and update manifest
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          PRIVATE_KEY_SECRET: ${{ secrets.STARCODEDEV_SIGNING_PRIVATE_KEY }}
+          DRY_RUN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $isPushTag = '${{ github.event_name }}' -eq 'push'
+          $isDryRun = $true
+          if ($isPushTag -or ($env:DRY_RUN_INPUT -eq 'false')) { $isDryRun = $false }
+          $outDir = Join-Path $env:GITHUB_WORKSPACE 'release-out'
+          $relArgs = @{
+            ToolId = $env:TOOL_ID; ToolName = $env:TOOL_NAME; Version = $env:VERSION
+            Repository = $env:REPOSITORY; Executable = 'Mnote.exe'; PayloadDir = 'payload'
+            PublicKey = $env:PUBLIC_KEY; OutputDir = $outDir; AssetPrefix = $env:ASSET_PREFIX
+            Arguments = @(); Processes = @()
+            ReleaseTag = ''; LaunchOnStart = $true
+            AliasExecutable = ''
+            RequireAdmin = $false; NoShortcuts = $false
+          }
+          if ($isDryRun) {
+            $relArgs['SkipSign'] = $true
+          } else {
+            if ([string]::IsNullOrWhiteSpace($env:PRIVATE_KEY_SECRET)) { throw 'missing STARCODEDEV_SIGNING_PRIVATE_KEY secret' }
+            $relArgs['PrivateKey'] = $env:PRIVATE_KEY_SECRET
+          }
+          & .\updater-toolkit\scripts\release-package.ps1 @relArgs
+          if ($LASTEXITCODE -ne 0) { throw "release-package failed: $LASTEXITCODE" }
+
+          $payloadDir = Join-Path $outDir 'payload'
+          foreach ($f in @('StarCodeDevUpdater.exe', 'update-config.json', 'Mnote.exe')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $payloadDir $f))) { throw "payload missing: $f" }
+          }
+          $cfg = Get-Content (Join-Path $payloadDir 'update-config.json') -Raw | ConvertFrom-Json
+          if ($cfg.version -ne $env:VERSION -or $cfg.public_key -ne $env:PUBLIC_KEY -or $cfg.tool_id -ne $env:TOOL_ID) {
+            throw "update-config.json assertion failed: $($cfg | ConvertTo-Json -Compress)"
+          }
+          $manifest = Get-Content (Join-Path $outDir 'update.json') -Raw | ConvertFrom-Json
+          $setupPath = Join-Path $outDir "$($env:ASSET_PREFIX)-$($env:VERSION)-setup.exe"
+          $actualHash = (Get-FileHash -Algorithm SHA256 $setupPath).Hash.ToLower()
+          if ($actualHash -ne $manifest.sha256 -or (Get-Item $setupPath).Length -ne [long]$manifest.size) {
+            throw 'installer hash/size mismatch with update.json'
+          }
+          if (-not $isDryRun) {
+            if (-not (Test-Path (Join-Path $outDir 'update.json.sig'))) { throw 'missing update.json.sig' }
+            $pyVerify = "import base64,json,sys;from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey as K;d=sys.argv[1];m=json.load(open(d+'/update.json',encoding='utf-8'));s=base64.b64decode(open(d+'/update.json.sig',encoding='utf-8').read().strip());p=(m['tool_id']+chr(10)+m['version']+chr(10)+m['asset']+chr(10)+m['sha256']+chr(10)+str(m['size'])+chr(10)).encode();K.from_public_bytes(base64.b64decode(sys.argv[2])).verify(s,p);print('Ed25519 signature verified against public key')"
+            python -c $pyVerify $outDir $env:PUBLIC_KEY
+            if ($LASTEXITCODE -ne 0) { throw 'public key signature verification failed' }
+          }
+          $zipPath = Join-Path $outDir "$($env:ASSET_PREFIX)-$($env:VERSION)-win-x64.zip"
+          Compress-Archive -Path (Join-Path $payloadDir '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          $sums = @("$($env:ASSET_PREFIX)-$($env:VERSION)-setup.exe", "$($env:ASSET_PREFIX)-$($env:VERSION)-win-x64.zip", 'update.json')
+          Push-Location $outDir
+          Remove-Item SHA256SUMS.txt -ErrorAction SilentlyContinue
+          foreach ($s in $sums) { $h = (Get-FileHash -Algorithm SHA256 $s).Hash.ToLower(); "$h  $s" | Out-File -Append -Encoding ascii SHA256SUMS.txt }
+          Pop-Location
+          Write-Host "PACKAGING PASS isDryRun=$isDryRun"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mnote-release
+          path: |
+            release-out/*-setup.exe
+            release-out/*-win-x64.zip
+            release-out/update.json
+            release-out/update.json.sig
+            release-out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish to GitHub Release
+        if: ${{ (github.event_name == 'push') || (github.event.inputs.dry_run == false) }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          cd release-out
+          ls -lh
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "星码台自动更新版本 $VERSION" --latest
+          fi
+          gh release upload "$TAG" "mnote-$VERSION-setup.exe" "mnote-$VERSION-win-x64.zip" update.json update.json.sig SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Published release $TAG"
