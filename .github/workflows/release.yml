@@ -12,8 +12,8 @@ name: Release
 # No update-*.json manifests and no *.delta files are produced any more.
 # Users move to a new version by downloading the installer again.
 on:
-  push:
-    tags: ["v*"]
+  # 2026-12-29: 移除 push v* 自动触发，避免与 autoupdate-release.yml 争抢 Release；仅保留手动触发。
+  workflow_dispatch:
 
 permissions:
   contents: write
