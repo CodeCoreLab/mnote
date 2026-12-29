@@ -3,7 +3,7 @@ name: autoupdate-release
 # 独立自动更新发布流：Windows 签名安装包 + macOS dmg + Linux deb 全部在 GitHub runner 编译。
 # - dry_run=true（默认）：只编译、打包、校验产物，不读签名私钥、不写 Release。
 # - 推 v* tag，或 workflow_dispatch 设 dry_run=false：签名并发布 GitHub Release（三平台产物齐全）。
-true:
+on
   workflow_dispatch:
     inputs:
       dry_run:
